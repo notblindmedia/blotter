@@ -631,9 +631,10 @@ Anything that changes something (checking by path, trust, quarantine,
 settings, keys) only works as a POST with the code in a header.
 
 
-OTHER PEOPLE'S PARTS
+LICENCE AND OTHER PEOPLE'S PARTS
 
-Blotter is built on open-source parts by other people. THIRD-PARTY.txt lists
+Blotter is free software under the GNU General Public License, version 3 (see
+LICENSE). Blotter is built on open-source parts by other people. THIRD-PARTY.txt lists
 each one with its licence and where its source is.
 
 FOR DEVELOPERS
