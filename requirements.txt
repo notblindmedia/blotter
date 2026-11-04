@@ -71,6 +71,7 @@ yarl==1.25.1 \
 # Phase 2: file checks (YARA, capa, oletools, pefile, 7z and RAR readers) and what they need.
 # oletools wants win-unicode-console, which has no ready-made package; it is only used by
 # pcodedmp's own command line, so setup installs with --no-deps and this file is the full list.
+# capa also wants ida-settings, for its IDA plugin only (it declares no licence), and it isn't here either.
 
 backports-zstd==1.8.0 \
     --hash=sha256:b583990d554cc6f6141c5c43b6db3c7da87a214253e08339d917ee3baa3021b6
@@ -102,12 +103,8 @@ httpx==0.28.1 \
     --hash=sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad
 humanize==4.16.0 \
     --hash=sha256:353eb2f34c09d098b2880eee8bef21832eae6d174f48c5762fff7e5fcb74d01d
-ida-hcli==0.26.3 \
-    --hash=sha256:cf87a72154632149ac929cdccd5d5c594aa38a5f4d2676459e00b213d2b69b54
 ida-netnode==3.0 \
     --hash=sha256:b9d117703e076c9d219c9337d0b43d935b5102b5cb677835f7c9776a9f0340a5
-ida-settings==3.5.2 \
-    --hash=sha256:fef4007375c83ecf3aa6e6f77c567df82da92741ffac65831db77d05e5810367
 idapro==0.0.11 \
     --hash=sha256:fa54439b49d6b27432b8cf1d5740e9d2b1363fda95589f710bb1ea4699eafbd1
 inflate64==1.0.4 \
@@ -132,16 +129,10 @@ olefile==0.47 \
     --hash=sha256:543c7da2a7adadf21214938bb79c83ea12b473a4b6ee4ad4bf854e7715e13d1f
 oletools==0.60.2 \
     --hash=sha256:72ad8bd748fd0c4e7b5b4733af770d11543ebb2bf2697455f99f975fcd50cc96
-packaging==26.3 \
-    --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
 pcodedmp==1.2.6 \
     --hash=sha256:4441f7c0ab4cbda27bd4668db3b14f36261d86e5059ce06c0828602cbe1c4278
 pefile==2024.8.26 \
     --hash=sha256:76f8b485dcd3b1bb8166f1128d395fa3d87af26360c2358fb75b80019b957c6f
-platformdirs==4.13.0 \
-    --hash=sha256:3dbcf4cd708f21cf876c4eaa90e58412bc4f033d87143f41b1493ff77c25b7e1
-prompt-toolkit==3.0.53 \
-    --hash=sha256:01c0891d7f9237d5e339f7d3e42cdae80b7534abb1c7c0e3352efba6231492f2
 protobuf==7.36.2 \
     --hash=sha256:a300819d441e078a5608c0d3c709796bb548136058fda017ae51d425b44fd353
 psutil==7.2.2 \
@@ -170,24 +161,16 @@ python-flirt==0.10.0 \
     --hash=sha256:90a8300b4a9ee68214bdd35261c682d1dad51dfa843f129fa324e7751309460f
 pyyaml==6.0.3 \
     --hash=sha256:79005a0d97d5ddabfeeea4cf676af11e647e41d81c9a7722a193022accdb6b7c
-questionary==2.1.1 \
-    --hash=sha256:a51af13f345f1cdea62347589fbb6df3b290306ab8930713bfae4d475a7d4a59
 rarfile==4.5 \
     --hash=sha256:c74341f4b9a3a3ebb35ef396d59daf059eb028f34995a7162950a41d97b84de9
 rich==15.0.0 \
     --hash=sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb
-rich-click==1.9.9 \
-    --hash=sha256:365e7a9d0adb42e41ea832a0a12e02c44c079a26536dee688125eb9814f97274
 ruamel-yaml==0.19.1 \
     --hash=sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93
-semantic-version==2.10.0 \
-    --hash=sha256:de78a3b8e0feda74cabc54aab2da702113e33ac9d9eb9d2389bcf1f58b7d9177
 six==1.17.0 \
     --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274
 sortedcontainers==2.4.0 \
     --hash=sha256:a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0
-tenacity==9.2.1 \
-    --hash=sha256:9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e
 texttable==1.7.1 \
     --hash=sha256:f1af220bea35ea5cf2bc86105a46a3ca4c5acadf3949cb5a8d3a088d6c03dbda
 viv-utils==0.8.1 \

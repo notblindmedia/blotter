@@ -27,6 +27,7 @@ import tempfile
 import time
 import urllib.request
 import zipfile
+from email.parser import BytesParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -101,6 +102,28 @@ def _forget_launchers(packages: Path) -> None:
         record.write_bytes(b"".join(line for line in lines if not line.startswith(b"../../bin/")))
 
 
+def _licence(meta) -> str:
+    for text in (meta.get("License-Expression"), (meta.get("License") or "").split("\n")[0][:70]):
+        if text and text.strip().upper() != "UNKNOWN":
+            return text.strip()
+    return "; ".join(c.split("::")[-1].strip() for c in meta.get_all("Classifier", []) if c.startswith("License"))
+
+
+def third_party(packages: Path) -> bytes:
+    """THIRD-PARTY.txt: each package's licence and source. One that declares no licence can't be handed on."""
+    lines = ["Blotter's python folder holds these parts by other people. Each one's licence text is in",
+             r"python\Lib\site-packages\<name>-<version>.dist-info; Python's own is python\LICENSE.txt.", "",
+             f"Python {PYTHON[0]}.{PYTHON[1]}, PSF-2.0, https://www.python.org/downloads/source/"]
+    for info in sorted(packages.glob("*.dist-info"), key=lambda p: p.name.lower()):
+        meta = BytesParser().parsebytes((info / "METADATA").read_bytes())
+        licence = _licence(meta)
+        if not licence:
+            raise ReleaseError(f"{meta['Name']} declares no licence, so it can't go in a release")
+        lines.append(f"{meta['Name']} {meta['Version']}, {licence}, "
+                     f"https://pypi.org/project/{meta['Name']}/{meta['Version']}/")
+    return ("\r\n".join(lines) + "\r\n").encode("utf-8")
+
+
 def python_folder(files: dict[str, bytes]) -> dict[str, bytes]:
     """python\\ for the zip, plus .pyc files for Blotter's own code (workers run with -B and can't write any)."""
     if sys.version_info[:2] != PYTHON:
@@ -132,7 +155,8 @@ def python_folder(files: dict[str, bytes]) -> dict[str, bytes]:
                                str(app / "blotter"), "blotter"], capture_output=True)
         if done.returncode:
             raise ReleaseError("compiling failed: " + done.stderr.decode(errors="replace").strip()[-400:])
-        added = {**_tree(python, "python/"), **{k: v for k, v in _tree(app, "").items() if k.endswith(".pyc")}}
+        added = {**_tree(python, "python/"), **{k: v for k, v in _tree(app, "").items() if k.endswith(".pyc")},
+                 "THIRD-PARTY.txt": third_party(packages)}
     if not any(k.startswith("blotter/") for k in added):
         raise ReleaseError("Blotter's own code didn't compile")
     home = str(Path.home()).encode()

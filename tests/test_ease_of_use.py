@@ -329,6 +329,28 @@ class ReleaseBundleTests(unittest.TestCase):
         make_release._forget_launchers(packages)
         self.assertEqual(record.read_bytes(), b"tool/__init__.py,sha256=same,12\r\n")
 
+    def test_every_part_is_listed_with_its_licence(self):
+        packages = Path(tempfile.mkdtemp())
+
+        def part(name, *lines):
+            info = packages / f"{name}-1.0.dist-info"
+            info.mkdir()
+            (info / "METADATA").write_text("\n".join([f"Name: {name}", "Version: 1.0", *lines]) + "\n\nbody\n")
+
+        part("declared", "License-Expression: MIT")
+        part("old-style", "License: UNKNOWN", "Classifier: License :: OSI Approved :: Apache Software License")
+        listed = make_release.third_party(packages).decode("utf-8")
+        self.assertIn("declared 1.0, MIT, https://pypi.org/project/declared/1.0/", listed)
+        self.assertIn("old-style 1.0, Apache Software License,", listed)
+        part("silent")
+        with self.assertRaises(make_release.ReleaseError):
+            make_release.third_party(packages)
+
+    def test_no_part_without_a_licence_is_pinned(self):
+        pins = bat("requirements.txt").lower()
+        for name in ("ida-settings==", "ida-hcli=="):
+            self.assertNotIn(name, pins)
+
     def test_too_long_a_path_is_refused(self):
         from tests.test_release_safety import ReleaseBuildTests
         repo = ReleaseBuildTests().repo()
@@ -377,6 +399,21 @@ class UpdateBatSwapTests(unittest.TestCase):
         self.assertNotIn("update is", out)
         self.assertTrue((self.root / "python" / "old.txt").is_file())
 
+    def test_stopped_between_the_two_moves_it_finishes(self):
+        self.waiting()
+        shutil.move(self.root / "python", self.root / "gone")
+        out = self.run_it()
+        self.assertTrue((self.root / "python" / "new.txt").is_file())
+        self.assertFalse((self.root / ".update-new").exists())
+        self.assertNotIn("Unpack the release zip again", out)
+
+    def test_a_marker_with_nothing_to_move_in_leaves_python_alone(self):
+        self.waiting()
+        shutil.rmtree(self.root / ".update-new" / "python")
+        self.run_it()
+        self.assertTrue((self.root / "python" / "old.txt").is_file())
+        self.assertFalse((self.root / ".update-new").exists())
+
     def test_a_half_unpacked_python_isnt_touched(self):
         self.waiting(ready=False)
         self.run_it()
@@ -414,6 +451,54 @@ class StartAndSetupTests(unittest.TestCase):
         for path in ROOT.glob("*.bat"):
             data = path.read_bytes()
             self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), path)
+
+
+class SmallFixTests(unittest.TestCase):
+    def test_a_folder_unpacked_again_gets_its_grant_back(self):
+        home = Path(tempfile.mkdtemp())
+        grants = home / "grants.txt"
+        made, answers = [], [False, True]
+        with mock.patch.object(sandbox, "GRANTS", grants), mock.patch.object(sandbox, "bundled", return_value=True), \
+                mock.patch.object(sandbox, "_container_sid", return_value=(object(), "S-1")), \
+                mock.patch.object(sandbox, "grant", side_effect=lambda path, sid: made.append(path)), \
+                mock.patch.object(sandbox, "_works", side_effect=lambda: answers.pop(0)), \
+                mock.patch.object(config, "HOME", home), mock.patch.object(config, "ROOT", home / "app"), \
+                mock.patch.dict(sandbox._state, mode=None, sid=None, why=""):
+            (home / "app").mkdir()
+            grants.write_text(f"S-1|{home / 'app'}\nS-1|{home / 'rules'}", encoding="utf-8")  # an old record, no real grant
+            self.assertEqual(sandbox.prepare()["mode"], "appcontainer")
+        self.assertEqual(made, [home / "app", home / "rules"])
+
+    def test_test_mode_without_an_engine_is_couldnt_fully_check(self):
+        job = types.SimpleNamespace(sha256="x", trusted=None, checks={
+            "clamav": {"name": "ClamAV", "state": "done", "findings": [Finding("clamav", "skipped", "ClamAV is off.")]},
+            "filetype": {"name": "Real file type", "state": "done", "findings": [Finding("filetype", CLEAR, "Fits.")]}})
+        for test_mode, answer in ((True, "couldnt_fully_check"), (False, "no_known_detections")):
+            Runner(None, [], test_mode=test_mode)._score(job)
+            self.assertEqual(job.verdict["verdict"], answer)
+
+    def test_only_one_freshclam_at_a_time(self):
+        running, most = [], []
+
+        def fake(command, timeout):
+            running.append(1)
+            most.append(len(running))
+            time.sleep(0.05)
+            running.pop()
+            return 0, b"", b""
+
+        with mock.patch.object(clamav, "_write_configs", return_value=("a", "b")), \
+                mock.patch.object(clamav.procs, "run", fake), mock.patch.object(clamav, "has_signatures", return_value=True):
+            threads = [threading.Thread(target=clamav.freshclam) for _ in range(4)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+        self.assertEqual(max(most), 1)
+
+    def test_the_report_names_the_signed_answer_properly(self):
+        import false_alarm_test
+        self.assertEqual(false_alarm_test.title("deep_check_unfinished"), "Signed, deep check couldn't finish")
 
 
 if __name__ == "__main__":
