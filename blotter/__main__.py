@@ -118,8 +118,8 @@ def main() -> int:
         print(f"Warning: Windows Credential Manager isn't available ({keys.backend_name()}); keys can't be saved.")
     clean_incoming()
     yararules.migrate()  # rules from older versions were plain files; keep them encrypted now
-    # Set up the sandbox (first start: copies a private Python runtime, ~35 MB) and compile the rules
-    # here, because sandboxed workers may not write to the rules folder.
+    # Set up the sandbox (a Git copy's first start copies a private Python runtime, ~35 MB; a release has its own)
+    # and compile the rules here, because sandboxed workers may not write to the rules folder.
     threading.Thread(target=lambda: (sandbox.prepare(), yararules.load()), daemon=True).start()
     token = secrets.token_urlsafe(32)
     config.HOME.mkdir(parents=True, exist_ok=True)

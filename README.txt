@@ -453,10 +453,9 @@ USING IT
    "Start Blotter.bat" --test-mode (or python -m blotter --test-mode).
    The Microsoft Defender check is left out, every card says "Test mode:
    Defender off", and the EICAR button is hidden. Without ClamAV switched on
-   no antivirus engine scans, so answers then say "Couldn't fully check". It
-   refuses to start
-   while a normal Blotter runs (close that one first). For a full check,
-   close it and start Blotter normally.
+   no antivirus engine scans at all, so "No known detections" means even less
+   there. It refuses to start while a normal Blotter runs (close that one
+   first). For a full check, close it and start Blotter normally.
 
 Quota: a free VirusTotal key allows 4 lookups a minute and 500 a day.
 Blotter waits for a free slot rather than going over. Online answers are
