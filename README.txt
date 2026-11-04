@@ -222,8 +222,8 @@ the sandbox.
 3. Who knows it
    - Microsoft Defender scans it here on your PC. So does ClamAV (an
      open-source antivirus), if you switch it on under Settings: it is off
-     unless you do, because it downloads about 335 MB and uses about 1.5 GB
-     of memory. ClamAV's generic guesses (names starting with Heuristics. or
+     unless you do, because it downloads about 335 MB, takes about 1 GB of
+     disk and uses about 1.5 GB of memory. ClamAV's generic guesses (names starting with Heuristics. or
      PUA., packer names like Win.Packed.*, and .Generic names) are a warning
      sign, not a detection: at most "Caution: signs of hiding", and "Caution:
      risky abilities" for a program signed by a well-known publisher ("ClamAV's
