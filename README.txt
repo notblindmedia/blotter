@@ -634,8 +634,8 @@ settings, keys) only works as a POST with the code in a header.
 LICENCE AND OTHER PEOPLE'S PARTS
 
 Blotter is free software under the GNU General Public License, version 3 (see
-LICENSE). Blotter is built on open-source parts by other people. THIRD-PARTY.txt lists
-each one with its licence and where its source is.
+LICENSE). It is built on open-source parts by other people. THIRD-PARTY.txt
+lists each one with its licence and where its source is.
 
 FOR DEVELOPERS
 
