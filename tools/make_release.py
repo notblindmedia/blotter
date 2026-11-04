@@ -94,6 +94,13 @@ def _tree(folder: Path, prefix: str) -> dict[str, bytes]:
     return {prefix + p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
 
 
+def _forget_launchers(packages: Path) -> None:
+    """Take the deleted launchers out of each package's list of files: their checksums differ on every build."""
+    for record in packages.glob("*.dist-info/RECORD"):
+        lines = record.read_bytes().splitlines(keepends=True)
+        record.write_bytes(b"".join(line for line in lines if not line.startswith(b"../../bin/")))
+
+
 def python_folder(files: dict[str, bytes]) -> dict[str, bytes]:
     """python\\ for the zip, plus .pyc files for Blotter's own code (workers run with -B and can't write any)."""
     if sys.version_info[:2] != PYTHON:
@@ -116,6 +123,7 @@ def python_folder(files: dict[str, bytes]) -> dict[str, bytes]:
         if done.returncode:
             raise ReleaseError("pip failed: " + done.stderr.decode(errors="replace").strip()[-400:])
         shutil.rmtree(packages / "bin", ignore_errors=True)  # launchers that name this PC's Python; Blotter uses none
+        _forget_launchers(packages)
         for name, data in files.items():
             if name.startswith("blotter/") and name.endswith(".py"):
                 (app / name).parent.mkdir(parents=True, exist_ok=True)

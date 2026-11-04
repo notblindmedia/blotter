@@ -321,6 +321,14 @@ class ReleaseBundleTests(unittest.TestCase):
         with zipfile.ZipFile(out / "blotter-0.3.0.zip") as z:
             self.assertEqual(z.read("blotter-0.3.0/python/python.exe"), b"exe")
 
+    def test_deleted_launchers_leave_no_checksums_behind(self):
+        packages = Path(tempfile.mkdtemp())
+        record = packages / "tool-1.0.dist-info" / "RECORD"
+        record.parent.mkdir()
+        record.write_bytes(b"../../bin/tool.exe,sha256=differs-per-build,108396\r\ntool/__init__.py,sha256=same,12\r\n")
+        make_release._forget_launchers(packages)
+        self.assertEqual(record.read_bytes(), b"tool/__init__.py,sha256=same,12\r\n")
+
     def test_too_long_a_path_is_refused(self):
         from tests.test_release_safety import ReleaseBuildTests
         repo = ReleaseBuildTests().repo()
