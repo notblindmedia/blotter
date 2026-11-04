@@ -1,9 +1,11 @@
 @echo off
 cd /d "%~dp0.."
-if not exist ".venv\Scripts\python.exe" (
-    echo Blotter isn't set up yet. Double-click setup.bat first.
+set "PY=python\python.exe"
+if not exist "%PY%" set "PY=.venv\Scripts\python.exe"
+if not exist "%PY%" (
+    echo This Blotter folder has no Python in it. Unpack the release zip again.
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" tools\make_test_files.py %*
+"%PY%" tools\make_test_files.py %*
 pause

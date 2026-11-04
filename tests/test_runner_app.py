@@ -166,7 +166,7 @@ class AppTests(unittest.TestCase):
             if job["state"] == "done":
                 break
             time.sleep(0.05)
-        self.assertEqual(job["verdict"]["title"], "Unusual")
+        self.assertEqual(job["verdict"]["title"], "Caution: risky abilities (common for mods)")
         self.assertIsNone(job["source_path"], "an upload is only a copy")
         scanned = Path(self.local.calls[-1])
         self.assertEqual(scanned.suffix, ".blotter")

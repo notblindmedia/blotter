@@ -19,13 +19,13 @@
     window and double-click <b>Start Blotter.bat</b> again, so the newest checks are used.</p>
   <p id="defender-off" class="restart" role="alert" hidden>Microsoft Defender is switched off on this PC (another
     antivirus, such as Norton or McAfee, has taken over), so Blotter can't use it and its answers say
-    "Couldn't fully check". Set up ClamAV instead: close Blotter's black window, double-click <b>setup.bat</b>
-    and answer <b>Y</b> to ClamAV. If ClamAV is set up already, switch it on under Settings.</p>
+    "Couldn't fully check". Switch on <b>ClamAV</b> under Settings instead: it is an antivirus engine of Blotter's
+    own (a download of about 335 MB, once).</p>
   <section id="settings" class="panel" hidden>
     <div id="welcome" hidden>
       <h2>Welcome to Blotter</h2>
       <p>Blotter works right away, with no account: it checks what a file really is, what it can do,
-        and runs ClamAV and Microsoft Defender on this PC.</p>
+        and runs Microsoft Defender on this PC.</p>
       <p>Optional: two free keys add VirusTotal (about 70 antivirus engines) and MalwareBazaar
         (a public list of known malware). Only a file's fingerprint is ever sent. You can add them later under Settings.</p>
     </div>
@@ -67,6 +67,9 @@
     <section class="sub">
       <h3>ClamAV</h3>
       <label class="toggle"><input type="checkbox" id="clamav-on"> Run ClamAV while Blotter is open</label>
+      <p class="hint">A second antivirus engine, off unless you want it. Switching it on downloads about 335 MB once,
+        and it uses about 1.5 GB of memory while it runs. You need it if another antivirus has replaced Microsoft
+        Defender.</p>
       <p class="hint" id="clamav-state"></p>
     </section>
 
@@ -167,14 +170,14 @@
         from a zip whose table of contents is broken or a zip hidden after a picture or PDF.</li>
       <li><b>What it can do.</b> YARA rules, capa (for programs), the program's signature and packing, Office macros,
         objects embedded in RTF files, PDF actions and JavaScript, and script tricks. Nothing is ever opened or run.</li>
-      <li><b>Who knows it.</b> ClamAV and Microsoft Defender scan it here. CIRCL hashlookup, and with keys VirusTotal
+      <li><b>Who knows it.</b> Microsoft Defender (and ClamAV, if you switch it on) scan it here. CIRCL hashlookup, and with keys VirusTotal
         and MalwareBazaar, are asked about its fingerprint. The file itself is never uploaded.</li>
     </ol>
     <dl class="legend">
       <dt>Malicious</dt><dd>A check recognises the file as malware.</dd>
-      <dt>Suspicious</dt><dd>Warning signs: risky abilities plus hiding, a lying name, packing without a signature,
+      <dt>Caution: signs of hiding</dt><dd>Warning signs: risky abilities plus hiding, a lying name, packing without a signature,
         or no one has seen the file before; or a few antivirus engines flag it.</dd>
-      <dt>Unusual</dt><dd>It can do risky things (admin tools, some installers, mods and cheats can), but nothing
+      <dt>Caution: risky abilities (common for mods)</dt><dd>It can do risky things (admin tools, some installers, mods and cheats can), but nothing
         hides or recognises it.</dd>
       <dt>No known detections</dt><dd>Nothing recognised it. That is not a promise the file is harmless.</dd>
       <dt>Couldn't fully check</dt><dd>Part of the file was too big, nested too deep, took too long, is locked

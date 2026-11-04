@@ -72,6 +72,11 @@ class FakeClamd:
 
 
 class ClamAVTests(unittest.TestCase):
+    def setUp(self):
+        switched_on = mock.patch.object(settings, "load", return_value={"clamav": True, "setup_done": True})
+        switched_on.start()
+        self.addCleanup(switched_on.stop)
+
     def test_interpret(self):
         self.assertEqual(clamav_check.interpret("stream: OK")[0].level, CLEAR)
         [f] = clamav_check.interpret("stream: Win.Trojan.Agent-123 FOUND")

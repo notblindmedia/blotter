@@ -58,7 +58,7 @@ function showKeyState(keys) {
 
 const CLAMAV_WORDS = {
   ready: "Running", starting: "Starting (loading its signatures)", updating: "Downloading its signatures",
-  off: "Turned off", not_installed: "Not set up yet (see README.txt, \"ClamAV\")", failed: "Couldn't start",
+  off: "Turned off", not_installed: "Not set up yet: switching it on downloads it", failed: "Couldn't start",
   stopped: "Not running", sleeping: "Resting to save memory; it starts with the next check",
 };
 
@@ -74,7 +74,9 @@ function showStatus(s) {
   showKeyState(s.keys);
   $("clamav-on").checked = s.settings.clamav;
   const c = s.clamav;
-  $("clamav-state").textContent = `${CLAMAV_WORDS[c.state] || c.state}${c.message ? ": " + c.message : ""}`;
+  $("clamav-state").textContent = c.setting_up ? "Setting up: downloading about 335 MB, this takes a few minutes…" :
+    c.setup_error ? `ClamAV couldn't be set up, so it stays off: ${c.setup_error}` :
+    `${CLAMAV_WORDS[c.state] || c.state}${c.message ? ": " + c.message : ""}`;
   const SANDBOX_WORDS = {
     appcontainer: "Windows AppContainer: checks that read the file have no network and can't open your files.",
     "low-integrity": "Low-integrity box: checks can't change anything on the PC, but could read files and reach the network.",
@@ -336,6 +338,13 @@ function showProblem(name, text) {
   $("details").hidden = true;
 }
 
+// A big archive takes a while: say how far its check has got.
+function workingOn(check) {
+  const p = check.progress;
+  if (!p) return "working…";
+  return `working… ${p.files} ${p.files === 1 ? "file" : "files"} checked so far (${formatSize(p.bytes)} unpacked)`;
+}
+
 function render(job) {
   currentJob = job;
   const done = job.state === "done";
@@ -355,7 +364,7 @@ function render(job) {
     : "Deep check still running… capa is still reading the program's code (up to 15 minutes). ") +
     "This answer can still change; the card updates by itself.";
   $("progress").replaceChildren(...(shown ? [] : job.checks.map((c) => {
-    const label = c.state === "done" ? "done" : c.state === "running" ? "working…" :
+    const label = c.state === "done" ? "done" : c.state === "running" ? workingOn(c) :
       c.state === "queued" ? "in line…" : "waiting…";
     return el("li", `${c.name}: ${label}`, c.state === "done" ? "done" : "");
   })));
@@ -562,6 +571,10 @@ function setup() {
   $("clamav-on").addEventListener("change", async (e) => {
     await post("/api/settings", { clamav: e.target.checked });
     setTimeout(refresh, 500);
+    const wait = setInterval(async () => {
+      await refresh();
+      if (status && !status.clamav.setting_up) clearInterval(wait);
+    }, 3000);
   });
   $("update-rules").addEventListener("click", async () => {
     await post("/api/updates");

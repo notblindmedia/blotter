@@ -5,7 +5,11 @@
 - Only committed files go in (git archive of HEAD), so STATUS.md, .venv and unsaved work stay out. Refuses
   while tracked files have uncommitted changes, or if a private-looking file (STATUS.md, keys) would go in.
 - Left out: the tests and the developer tools (release, intel pack, signing kit).
-- Reproducible: the same commit gives the same bytes (sorted names, the commit's date on every file).
+- Ships its own Python, so the person installing needs no Python, pip or PyPI: python\\ is the official embeddable
+  Python (tools\\python-embed.txt, checksum checked) with every package of requirements.txt installed into it here
+  (checksums checked, ready-made packages only). Its ._pth lists the standard library, the app and site-packages.
+- Reproducible: the same commit gives the same bytes (sorted names, the commit's date on every file, .pyc files that
+  don't depend on dates or on this PC's paths).
 - The manifest blotter-X.Y.Z.json names the version, commit, the zip's size and SHA-256, and what changed
   (the section for this version in CHANGES.txt). This PC never signs it: the release key isn't here.
 """
@@ -15,17 +19,30 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
+import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LEFT_OUT = ("tests/", "tools/sign-release/", "tools/make_release.py", "tools/intel_pack.py",
+LEFT_OUT = ("tests/", "tools/sign-release/", "tools/make_release.py", "tools/intel_pack.py", "tools/python-embed.txt",
             ".gitignore", ".gitattributes")
 PRIVATE = re.compile(r"(^|/)(STATUS\.md|\.env)$|\.(pem|key|p12|pfx)$", re.IGNORECASE)
+PYTHON = (3, 13)
+# Where python.exe looks for code: the standard library, its own .pyd files, the app, its packages. Nothing else: no
+# current folder, no PYTHONPATH, no registry. (A ._pth also switches on isolated mode.)
+PTH = "python313.zip\r\n.\r\n..\r\nLib\\site-packages\r\n"
+LONGEST_PATH = 190  # inside the Blotter folder; Windows stops at 260 and Extract All's folders take their share
+COMPILE = """
+import compileall, py_compile, sys
+for folder, shown in zip(sys.argv[1::2], sys.argv[2::2]):
+    compileall.compile_dir(folder, ddir=shown, quiet=2, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+"""
 
 
 class ReleaseError(Exception):
@@ -52,8 +69,74 @@ def changes(text: str, version: str) -> list[str]:
     return out
 
 
-def build(repo: Path, out: Path | None = None) -> dict:
-    """Write blotter-X.Y.Z.zip and blotter-X.Y.Z.json into out; returns the manifest."""
+def embed_pin(text: str) -> tuple[str, str]:
+    """The (address, SHA-256) in tools\\python-embed.txt."""
+    pin = dict(line.split(" = ", 1) for line in text.splitlines() if " = " in line and not line.startswith("#"))
+    if not pin.get("url", "").startswith("https://www.python.org/") or not re.fullmatch(r"[0-9a-f]{64}", pin.get("sha256", "")):
+        raise ReleaseError("tools\\python-embed.txt doesn't name an address on python.org and a SHA-256")
+    return pin["url"], pin["sha256"]
+
+
+def embed_zip(url: str, sha256: str, cache: Path) -> bytes:
+    """The embeddable Python: kept in cache once fetched, and checked against the pin every time."""
+    path = cache / url.rsplit("/", 1)[-1]
+    if not path.is_file():
+        cache.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(url, timeout=120) as response:
+            path.write_bytes(response.read())
+    body = path.read_bytes()
+    if hashlib.sha256(body).hexdigest() != sha256:
+        raise ReleaseError(f"{path} doesn't match the checksum in tools\\python-embed.txt")
+    return body
+
+
+def _tree(folder: Path, prefix: str) -> dict[str, bytes]:
+    return {prefix + p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+
+def python_folder(files: dict[str, bytes]) -> dict[str, bytes]:
+    """python\\ for the zip, plus .pyc files for Blotter's own code (workers run with -B and can't write any)."""
+    if sys.version_info[:2] != PYTHON:
+        raise ReleaseError(f"run this with Python {PYTHON[0]}.{PYTHON[1]}, which the packages are pinned for")
+    url, sha256 = embed_pin((ROOT / "tools" / "python-embed.txt").read_text(encoding="utf-8"))
+    sys.path.insert(0, str(ROOT))
+    from blotter import config
+    body = embed_zip(url, sha256, config.HOME / "build-cache")
+    with tempfile.TemporaryDirectory(prefix="blotter-build-") as tmp:
+        work = Path(tmp)
+        python, app = work / "python", work / "app"
+        with zipfile.ZipFile(io.BytesIO(body)) as z:
+            z.extractall(python)
+        (python / "python313._pth").write_bytes(PTH.encode("ascii"))
+        packages = python / "Lib" / "site-packages"
+        (work / "requirements.txt").write_bytes(files["requirements.txt"])
+        done = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "--no-input",
+                               "--no-compile", "--require-hashes", "--only-binary=:all:", "--no-deps",
+                               "--target", str(packages), "-r", str(work / "requirements.txt")], capture_output=True)
+        if done.returncode:
+            raise ReleaseError("pip failed: " + done.stderr.decode(errors="replace").strip()[-400:])
+        shutil.rmtree(packages / "bin", ignore_errors=True)  # launchers that name this PC's Python; Blotter uses none
+        for name, data in files.items():
+            if name.startswith("blotter/") and name.endswith(".py"):
+                (app / name).parent.mkdir(parents=True, exist_ok=True)
+                (app / name).write_bytes(data)
+        done = subprocess.run([str(python / "python.exe"), "-I", "-c", COMPILE, str(packages), "Lib/site-packages",
+                               str(app / "blotter"), "blotter"], capture_output=True)
+        if done.returncode:
+            raise ReleaseError("compiling failed: " + done.stderr.decode(errors="replace").strip()[-400:])
+        added = {**_tree(python, "python/"), **{k: v for k, v in _tree(app, "").items() if k.endswith(".pyc")}}
+    if not any(k.startswith("blotter/") for k in added):
+        raise ReleaseError("Blotter's own code didn't compile")
+    home = str(Path.home()).encode()
+    leaks = [k for k, v in added.items() if home in v or home.lower() in v]
+    if leaks:
+        raise ReleaseError(f"{leaks[0]} names this PC's user folder, and {len(leaks) - 1} more")
+    return added
+
+
+def build(repo: Path, out: Path | None = None, extra=None) -> dict:
+    """Write blotter-X.Y.Z.zip and blotter-X.Y.Z.json into out; returns the manifest. extra(files) gives more files
+    for the zip (python_folder)."""
     if git(repo, "status", "--porcelain", "--untracked-files=no").strip():
         raise ReleaseError("tracked files have uncommitted changes; commit them first")
     init = git(repo, "show", "HEAD:blotter/__init__.py").decode("utf-8")
@@ -76,6 +159,11 @@ def build(repo: Path, out: Path | None = None) -> dict:
             if PRIVATE.search(member.name):
                 raise ReleaseError(f"{member.name} looks private and must never be in a release")
             files[member.name] = tar.extractfile(member).read()
+    if extra:
+        files.update(extra(files))
+    longest = max(files, key=len)
+    if len(longest) > LONGEST_PATH:
+        raise ReleaseError(f"{longest} is too long a path for Windows' Extract All")
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as z:
         for name in sorted(files):
@@ -103,7 +191,7 @@ def main(argv) -> int:
     parser.add_argument("--out", type=Path, help="folder for the zip and manifest")
     args = parser.parse_args(argv)
     try:
-        m = build(ROOT, args.out)
+        m = build(ROOT, args.out, python_folder)
     except ReleaseError as e:
         print(f"Release not built: {e}.")
         return 1

@@ -37,10 +37,8 @@ VIRUS_BLOCKED = (225, 226)  # Windows: "contains a virus" / "virus deleted" whil
 SHOWN = ("deep_check", "done")  # job states with an answer on the card (runner.py)
 CHUNK = 1024 * 1024
 
-# A native Windows "Open" dialog, in its own process. Prints the chosen path (or nothing).
-PICK = ("import sys, tkinter, tkinter.filedialog as d; sys.stdout.reconfigure(encoding='utf-8'); "
-        "r = tkinter.Tk(); r.withdraw(); r.attributes('-topmost', True); "
-        "print(d.askopenfilename(title='Choose a file for Blotter to check') or '')")
+# Windows' "Open" dialog, in its own process (pick.py).
+PICK = Path(__file__).with_name("pick.py")
 
 
 TOKEN_COOKIE = "blotter_token"
@@ -67,6 +65,7 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
     hosts = {f"127.0.0.1:{config.PORT}", f"localhost:{config.PORT}"}
     origins = {f"http://{h}" for h in hosts}
     update_state = {"running": False, "lines": [], "at": None}
+    clamav_setup = {"running": False, "error": ""}
     # The page and the code as they were when this Blotter started. If the files on disk change (an update),
     # the page keeps matching the running code and /api/status says a restart is needed.
     page_files = {p.name: p.read_bytes() for p in STATIC.iterdir() if p.is_file()}
@@ -139,7 +138,8 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
             "settings": settings.load(),
             "defender": str(scanner) if scanner else None,
             "defender_off": runner.defender_off(),
-            "clamav": clamav.service.status(),
+            "clamav": {**clamav.service.status(), "setting_up": clamav_setup["running"],
+                       "setup_error": clamav_setup["error"]},
             "sandbox": {"mode": sandbox.mode(), "why": sandbox.public_state().get("why", "")},
             "rules": {
                 "yara_forge": time.strftime("%Y-%m-%d", time.localtime(forge.stat().st_mtime)) if forge.is_file() else None,
@@ -153,6 +153,26 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
             "quarantine": quarantine.entries(),
         }
 
+    def set_up_clamav():
+        """Switched on for the first time: download ClamAV and its signatures, then start it. If that fails it goes
+        back to off, and Settings says why."""
+        if clamav_setup["running"]:
+            return
+        clamav_setup.update(running=True, error="")
+
+        def work():
+            try:
+                updates.clamav()
+                clamav.freshclam()
+                clamav.service.start()
+            except Exception as e:
+                clamav_setup["error"] = str(e)[:200]
+                settings.update({"clamav": False})
+            finally:
+                clamav_setup["running"] = False
+
+        threading.Thread(target=work, daemon=True).start()
+
     @app.post("/api/settings")
     async def save_settings(request: Request):
         body = await request.json()
@@ -161,8 +181,10 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
         if "clamav" in body:
-            if new["clamav"]:
+            if new["clamav"] and clamav.installed():
                 clamav.service.start()
+            elif new["clamav"]:
+                set_up_clamav()
             else:
                 clamav.service.stop()
         return {"settings": new}
@@ -259,7 +281,7 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
 
     @app.post("/api/pick")
     def pick():
-        code, out, _ = procs.run([sys.executable, "-I", "-c", PICK], timeout=600)
+        code, out, _ = procs.run([sys.executable, "-I", str(PICK)], timeout=600)
         chosen = out.decode("utf-8", "replace").strip() if code == 0 else ""
         return {"path": str(Path(chosen)) if chosen else None}
 

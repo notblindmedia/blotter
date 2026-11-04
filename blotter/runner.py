@@ -44,7 +44,7 @@ class Job:
         self.test_mode = False
         self.thread = None  # the thread that runs the checks and then deletes the copy
         self.checks = {
-            m.ID: {"id": m.ID, "name": m.NAME, "state": "waiting", "findings": [], "cached_at": None}
+            m.ID: {"id": m.ID, "name": m.NAME, "state": "waiting", "findings": [], "cached_at": None, "progress": None}
             for m in checks
         }
 
@@ -249,9 +249,11 @@ class Runner:
             prepare = getattr(check, "prepare", None)  # e.g. ClamAV starts its scanner if it is resting
             done = prepare() if callable(prepare) else None
             if isolated(check):
+                progress = job.checks[check.ID].__setitem__ if getattr(check, "PROGRESS", False) else None
                 findings = worker.run(check.__name__, path, job.name, job.sha256, timeout=limit or check.TIMEOUT,
                                       sandboxed=getattr(check, "SANDBOX", True), password=job.password,
-                                      priority=procs.BELOW_NORMAL if background else None, cancel=cancel)
+                                      priority=procs.BELOW_NORMAL if background else None, cancel=cancel,
+                                      progress=(lambda found: progress("progress", found)) if progress else None)
             else:
                 findings = check.scan(str(path))
             findings = _validate(check, findings)

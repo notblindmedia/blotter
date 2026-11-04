@@ -52,11 +52,11 @@ VERDICTS = {
         "At least one check recognises this file as malware. Don't open or run it.",
     ),
     "suspicious": (
-        "Suspicious",
+        "Caution: signs of hiding",
         "There are warning signs, but no check recognises it as known malware. Be careful with this file.",
     ),
     "unusual": (
-        "Unusual",
+        "Caution: risky abilities (common for mods)",
         "This file can do things that malware also does, but nothing hides it and no check recognises it "
         "as malware. Only use it if you trust where it came from.",
     ),

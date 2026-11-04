@@ -22,6 +22,7 @@ import re
 import shutil
 import site
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -64,11 +65,36 @@ class Cancelled(Exception):
     """The check was stopped because Blotter is closing."""
 
 
-def run(module: str, path, name, sha256, timeout: float, sandboxed=True, password=None, priority=None, cancel=None):
+def read_progress(workdir: Path) -> dict | None:
+    """How far a running check says it has got. It comes from inside the sandbox, so only two small numbers count."""
+    try:
+        with open(workdir / config.PROGRESS_FILE, "rb") as f:
+            data = json.loads(f.read(200))
+        files, size = data["files"], data["bytes"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if type(files) is not int or type(size) is not int or not (0 <= files <= 10 ** 6 and 0 <= size <= 10 ** 13):
+        return None
+    return {"files": files, "bytes": size}
+
+
+def _watch_progress(workdir: Path, tell, stop: threading.Event) -> None:
+    while not stop.wait(1.0):
+        found = read_progress(workdir)
+        if found:
+            tell(found)
+
+
+def run(module: str, path, name, sha256, timeout: float, sandboxed=True, password=None, priority=None, cancel=None,
+        progress=None):
     """Run module.scan(path) in a worker. Returns a list of Findings or raises TimeoutError / RuntimeError /
-    Cancelled. `priority` (procs.BELOW_NORMAL) holds for the worker and what it starts (capa)."""
+    Cancelled. `priority` (procs.BELOW_NORMAL) holds for the worker and what it starts (capa). `progress` is called
+    with read_progress()'s answer while it runs."""
     workdir = config.INCOMING / f"work-{uuid.uuid4().hex}"
     workdir.mkdir(parents=True)
+    stop_watching = threading.Event()
+    if progress:
+        threading.Thread(target=_watch_progress, args=(workdir, progress, stop_watching), daemon=True).start()
     try:
         request = workdir / "request.json"
         request.write_text(json.dumps({"module": module, "path": str(path), "name": name, "sha256": sha256,
@@ -98,6 +124,7 @@ def run(module: str, path, name, sha256, timeout: float, sandboxed=True, passwor
         findings = [Finding.from_dict(d) for d in answer["findings"]]
         return sign_inside(findings, workdir, cancel)
     finally:
+        stop_watching.set()
         shutil.rmtree(workdir, ignore_errors=True)
 
 

@@ -17,15 +17,15 @@ from tests import samples  # noqa: E402
 README = """Blotter's harmless test files. None of them is malware, and nothing here runs by itself.
 
 holiday-photo.jpg       a real, harmless program (Python's python.exe) renamed to look like a photo
-                        Expected in Blotter: Suspicious ("really a Windows program, but its name ends in .jpg")
+                        Expected in Blotter: Caution: signs of hiding ("really a Windows program, but its name ends in .jpg")
 invoice.pdf.exe         the same program with a double ending
-                        Expected: Suspicious ("looks like a .pdf file but runs as a .exe")
+                        Expected: Caution: signs of hiding ("looks like a .pdf file but runs as a .exe")
 quarterly-report.docm   a Word document whose macro only shows a message box, set to run on opening
-                        Expected: Unusual ("Its macro runs by itself as soon as the document is opened")
+                        Expected: Caution: risky abilities ("Its macro runs by itself as soon as the document is opened")
                         Don't open it in Word.
 hello-obfuscated.ps1    a scrambled PowerShell script shaped like a download-and-run line; its address
                         ends in .invalid, which can never exist
-                        Expected: Suspicious. Microsoft Defender may also react to it; that is fine.
+                        Expected: Caution: signs of hiding. Microsoft Defender may also react to it; that is fine.
 
 Delete this folder when you're done.
 """

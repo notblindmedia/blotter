@@ -10,6 +10,9 @@ URL = f"http://{HOST}:{PORT}"
 # The Blotter folder (the git folder) and our own YARA rules inside it.
 ROOT = Path(__file__).resolve().parent.parent
 OWN_RULES = ROOT / "rules"
+# The Python a release ships in its own folder (tools/make_release.py). A Git copy has a .venv instead.
+BUNDLED_PYTHON = ROOT / "python" / "python.exe"
+PROGRESS_FILE = "progress.json"  # in a check's work folder: how far it has got (worker.read_progress)
 
 # Cache, settings and temporary copies live outside the git folder, in %LOCALAPPDATA%\Blotter.
 HOME = Path(os.environ.get("BLOTTER_HOME") or Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Blotter")

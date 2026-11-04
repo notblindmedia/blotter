@@ -37,6 +37,7 @@ def wait_for(service, states, timeout=30):
 
 def holder():
     clamav.installed = lambda: True
+    clamav.settings.load = lambda: {"clamav": True}  # switched on: it is off unless someone opts in
     clamav.has_signatures = lambda: True
     clamav.signatures_age = lambda: 0
     clamav.TICK = 0.1

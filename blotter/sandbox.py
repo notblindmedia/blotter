@@ -7,9 +7,10 @@ An AppContainer is the sandbox Windows uses for Store apps. A process inside one
 No admin rights are needed: creating the container and granting it access to Blotter's own folders
 is allowed for a normal user.
 
-What the container may read: Blotter's private copy of the Python runtime (%LOCALAPPDATA%\\Blotter\\runtime),
-the Blotter program folder (code, its packages, our rules), the downloaded rules, and the ONE file
-being checked. What it may write: its own work folder for that one check (deleted afterwards).
+What the container may read: the Blotter program folder (code, its Python and packages, our rules), the downloaded
+rules, and the ONE file being checked. What it may write: its own work folder for that one check (deleted afterwards).
+A Git copy has no Python in its folder, only a .venv that starts the installed one, so there the container also reads
+a private copy of the Python runtime (%LOCALAPPDATA%\\Blotter\\runtime).
 
 If the container can't be created, Blotter falls back to a low-integrity restricted token: the worker
 then can't write anywhere outside its work folder or change anything on the PC, but it can still read
@@ -137,6 +138,11 @@ def grant(path, sid, write=False, inherit=True):
     _icacls(path, "/grant", f"*{sid}:{flags}{rights}", "/Q")
 
 
+def bundled() -> bool:
+    """Blotter runs on the Python in its own folder (a release), not on a .venv (a Git copy)."""
+    return config.BUNDLED_PYTHON.is_file() and Path(sys.prefix).resolve() == config.BUNDLED_PYTHON.parent.resolve()
+
+
 def _copy_runtime():
     """Blotter's private copy of the Python runtime (no site-packages, no test suite)."""
     base = Path(sys.base_prefix)
@@ -188,9 +194,10 @@ def prepare():
         try:
             if sys.platform != "win32":
                 raise OSError("not Windows")
-            _copy_runtime()
+            if not bundled():
+                _copy_runtime()
             sid_ptr, sid = _container_sid()
-            for folder in (RUNTIME, config.ROOT, config.HOME / "rules"):
+            for folder in ([] if bundled() else [RUNTIME]) + [config.ROOT, config.HOME / "rules"]:
                 _ensure_grant(folder, sid)
             _state.update(mode="appcontainer", sid=sid, sid_ptr=sid_ptr)
             if _works():
@@ -240,8 +247,10 @@ def sid() -> str | None:
 
 
 def python() -> str:
-    """The interpreter a sandboxed worker runs: the private runtime copy, or for the low-integrity
-    fallback the real python.exe (the .venv one is only a launcher that starts it)."""
+    """The interpreter a sandboxed worker runs, by absolute path: a release's own python.exe; in a Git copy the private
+    runtime copy, or for the low-integrity fallback the real python.exe (the .venv one only starts it)."""
+    if bundled():
+        return str(config.BUNDLED_PYTHON)
     if _state["mode"] == "appcontainer":
         return str(RUNTIME / "python.exe")
     return getattr(sys, "_base_executable", sys.executable)

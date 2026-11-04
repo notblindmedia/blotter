@@ -26,8 +26,8 @@ FALLBACK = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Windows 
 OTHER_ANTIVIRUS = "0x800106ba"  # Defender is switched off, usually because another antivirus took over
 KNOWN_ERRORS = {
     OTHER_ANTIVIRUS: "Microsoft Defender isn't running on this PC (another antivirus may have taken over), so it "
-                     "couldn't scan the file. Set up ClamAV so Blotter has an antivirus engine of its own: run "
-                     "setup.bat again and answer Y to ClamAV.",
+                     "couldn't scan the file. Switch on ClamAV under Settings, so Blotter has an antivirus engine of "
+                     "its own.",
     "0x80070005": "Microsoft Defender refused access to the scan.",
 }
 

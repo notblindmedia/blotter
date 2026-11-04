@@ -7,10 +7,11 @@
    newer than this one is refused, so nobody can push you back to an older Blotter with known faults.
 4. Shows what changed and asks. Only after "y" it downloads the zip, checks it against the manifest,
    and swaps the program folders and files (the old ones stay in .update-old until the next update).
-Your .venv, settings, keys, cache and trusted list are never touched. Nothing here runs by itself.
+5. Windows can't move the python folder while this program runs from it, so that one waits in .update-new, with a
+   marker file that says it is complete, and update.bat swaps it in after this program has closed.
+Your settings, keys, cache and trusted list are never touched. Nothing here runs by itself.
 
-Exit codes: 0 done or nothing to do, 1 refused or failed, 3 installed and requirements.txt changed
-(update.bat then installs the pinned packages, after this program has closed).
+Exit codes: 0 done or nothing to do, 1 refused or failed.
 """
 
 import hashlib
@@ -29,9 +30,10 @@ from . import __version__, config, network, signing
 RELEASES = "https://api.github.com/repos/notblindmedia/blotter/releases?per_page=30"
 KIND = "blotter-release"
 MAX_MANIFEST = 64 * 1024
-MAX_ZIP = 100 * 1024 ** 2
+MAX_ZIP = 400 * 1024 ** 2
 NEVER_REPLACED = {".venv", ".git", ".update-old", ".update-new", "STATUS.md"}
-REQUIREMENTS_CHANGED = 3
+PYTHON = "python"  # update.bat swaps this one, after this program has closed
+PYTHON_READY = "python-ready"  # in .update-new: the new python folder is there whole (update.bat looks for this file)
 
 
 class Refused(Exception):
@@ -110,8 +112,8 @@ def _members(archive: zipfile.ZipFile, prefix: str) -> set:
             tops.add(parts[0])
     if NEVER_REPLACED & tops:
         raise Refused(f"the zip contains {sorted(NEVER_REPLACED & tops)}, which an update may not replace")
-    if not {"blotter", "setup.bat"} <= tops:
-        raise Refused("the zip doesn't look like Blotter (no blotter folder or setup.bat)")
+    if not {"blotter", "setup.bat", PYTHON} <= tops:
+        raise Refused("the zip doesn't look like Blotter (no blotter folder, python folder or setup.bat)")
     return tops
 
 
@@ -126,8 +128,8 @@ def _move(source: Path, target: Path) -> None:
             time.sleep(1)
 
 
-def install(root: Path, body: bytes, manifest: dict) -> bool:
-    """Swap in the release. Returns True if requirements.txt changed. Raises Refused (old version kept)."""
+def install(root: Path, body: bytes, manifest: dict) -> None:
+    """Swap in the release, all but the python folder (see the top of this file). Raises Refused (old version kept)."""
     if len(body) != manifest["size"] or hashlib.sha256(body).hexdigest() != manifest["sha256"]:
         raise Refused("the downloaded zip doesn't match the signed checksum, so nothing was installed")
     v = manifest["version"]
@@ -148,11 +150,10 @@ def install(root: Path, body: bytes, manifest: dict) -> bool:
             target.parent.mkdir(parents=True, exist_ok=True)
             with archive.open(info) as src, open(target, "wb") as out:
                 shutil.copyfileobj(src, out)
-    before = (root / "requirements.txt").read_bytes() if (root / "requirements.txt").is_file() else b""
     old.mkdir()
     done = []  # (name, had an old one)
     try:
-        for name in sorted(tops):
+        for name in sorted(tops - {PYTHON}):
             had = (root / name).exists()
             if had:
                 _move(root / name, old / name)
@@ -164,11 +165,10 @@ def install(root: Path, body: bytes, manifest: dict) -> bool:
                 shutil.rmtree(root / name) if (root / name).is_dir() else (root / name).unlink()
             if had and (old / name).exists():
                 os.replace(old / name, root / name)
+        shutil.rmtree(new, ignore_errors=True)
         raise Refused(f"couldn't replace {e.filename or 'a file'} (is a Blotter file open?); "
                       "the old version is back in place") from None
-    finally:
-        shutil.rmtree(new, ignore_errors=True)
-    return (root / "requirements.txt").read_bytes() != before
+    (new / PYTHON_READY).write_text(v)
 
 
 def _running() -> bool:
@@ -203,14 +203,12 @@ def run(root: Path = config.ROOT, current: str = __version__, ask=input) -> int:
         print("  Nothing was changed.")
         return 0
     try:
-        changed = install(root, _fetch(zip_url, MAX_ZIP), manifest)
+        print("  Downloading and unpacking; this can take a few minutes ...")
+        install(root, _fetch(zip_url, MAX_ZIP), manifest)
     except Refused as e:
         print(f"  Update refused: {e}.")
         return 1
-    print(f"  Blotter {manifest['version']} is installed. The old version is in the .update-old folder.")
-    if changed:
-        print("  The list of parts changed; update.bat installs them next.")
-        return REQUIREMENTS_CHANGED
+    print(f"  Blotter {manifest['version']}'s program files are in place. The old version is in the .update-old folder.")
     return 0
 
 

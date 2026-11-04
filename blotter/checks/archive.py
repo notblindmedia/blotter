@@ -16,8 +16,10 @@ Each file inside has its own scope, also when two share a name ("setup.exe", "se
 quiets only what is said about its own scope (verdict.py).
 """
 
+import json
 import os
 import shutil
+import time
 from pathlib import Path
 
 from .. import config, hashing
@@ -32,6 +34,8 @@ NAME = "Archive contents"
 ORDER = 2
 TIMEOUT = 240
 EXTRA_TIME = 60  # worker.SIGN_TIME: the signature checks of the programs inside run after the sweep
+PROGRESS = True  # says how far it has got, for the card (worker.read_progress)
+PROGRESS_EVERY = 1.0  # seconds
 CACHE = False
 NEEDS_FILE = True
 
@@ -63,6 +67,7 @@ class Sweep:
         self.programs = 0  # Windows programs inside, for the "capa didn't check these" line
         self.scopes: set[str] = set()
         self.named: dict[str, int] = {}  # how many files had each name, so "#n" doesn't start over at 2 every time
+        self.reported = 0.0  # when the card was last told how far this has got
         self.rules = None
         try:
             self.rules = yararules.load()
@@ -154,8 +159,22 @@ class Sweep:
         self.scopes.add(scope)
         return scope
 
+    def report(self):
+        """Tell the card how far this has got: a file in the work folder (a worker has no other way out)."""
+        work = os.environ.get("BLOTTER_WORK")
+        if not work or time.monotonic() - self.reported < PROGRESS_EVERY:
+            return
+        self.reported = time.monotonic()
+        try:
+            new = Path(work) / (config.PROGRESS_FILE + ".new")
+            new.write_text(json.dumps({"files": self.checked, "bytes": self.budget.total}), encoding="ascii")
+            os.replace(new, Path(work) / config.PROGRESS_FILE)
+        except OSError:
+            pass  # only the card's progress line is missing then
+
     def member(self, name, path, depth):
         self.checked += 1
+        self.report()
         scope = self.unique_scope(name)
         try:
             self._member(name, scope, path, depth)

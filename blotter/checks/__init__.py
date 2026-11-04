@@ -25,7 +25,8 @@ REQUIRED = ("ID", "NAME", "TIMEOUT", "scan")
 def _broken(name: str, error: Exception):
     """Stands in for a check whose parts are missing, so Blotter still starts and says what to do."""
     text = (f"The {name} check couldn't load ({type(error).__name__}: {error}). "
-            "Run setup.bat again to install the missing parts.")
+            "Part of Blotter is missing or was blocked: unpack the release zip again. If that doesn't help, don't "
+            "unblock anything; send a screenshot to the person who gave you Blotter.")
     return types.SimpleNamespace(ID=name, NAME=name, ORDER=999, TIMEOUT=5, CACHE=False, NEEDS_FILE=False,
                                  scan=lambda path: [Finding(name, ERROR, text)])
 

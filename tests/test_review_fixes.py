@@ -170,7 +170,7 @@ class DefenderOffTests(unittest.TestCase):
 
     def test_card_text_and_page_hint(self):
         [f] = defender.interpret(1, "ERROR: 0x800106ba", still_there=True)
-        self.assertIn("answer Y to ClamAV", f.text)
+        self.assertIn("Switch on ClamAV under Settings", f.text)
         self.assertTrue(f.details["other_antivirus"])
         runner = Runner(Cache(Path(tempfile.mkdtemp()) / "c.sqlite3"), [fake_check("defender", ret=[f])])
         self.assertFalse(runner.defender_off())
@@ -259,7 +259,7 @@ class SetupPlaceTests(unittest.TestCase):
         self.assertIn('set "TARGET=%USERPROFILE%\\Blotter"', bat)
         self.assertIn('if /i not "%HERE:OneDrive=%"=="%HERE%" set "WHY=onedrive"', bat)
         self.assertIn("robocopy", bat)
-        self.assertLess(bat.index("place_ok"), bat.index("1. Find Python"))
+        self.assertLess(bat.index("place_ok"), bat.index("1. Blotter's own Python"))
 
 
 RUNS_POWERSHELL = (b"var s = new ActiveXObject('WScript.Shell');\n"

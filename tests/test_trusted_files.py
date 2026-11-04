@@ -68,7 +68,7 @@ class FalseAlarmToolTests(unittest.TestCase):
         text = self.latest_report()
         self.assertIn("Couldn't fully check", text)
         self.assertRegex(text, r"Couldn't fully check\s+1")
-        self.assertRegex(text, r"Suspicious\s+1")
+        self.assertRegex(text, r"Caution: signs of hiding\s+1")
         self.assertRegex(text, r"No known detections\s+1")
         self.assertIn("--- Couldn't fully check ---", text)
         self.assertEqual(code, 0)

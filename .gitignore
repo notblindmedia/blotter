@@ -1,5 +1,7 @@
 # private Python folder made by setup.bat
 .venv/
+# the Python a release ships; a Git copy doesn't have one
+/python/
 __pycache__/
 *.pyc
 # never commit keys or scanned files

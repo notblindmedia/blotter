@@ -33,7 +33,7 @@ def scan(path) -> list[Finding]:
     if not settings.load()["clamav"]:
         return [Finding(ID, SKIPPED, "ClamAV is turned off in Settings.")]
     if not clamav.installed():
-        return [Finding(ID, SKIPPED, "ClamAV isn't set up (optional; see README.txt, \"ClamAV\").")]
+        return [Finding(ID, SKIPPED, "ClamAV isn't set up (optional; you can switch it on under Settings).")]
     began = time.monotonic()
     deadline = began + WAIT_FOR_READY
     while True:

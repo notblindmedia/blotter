@@ -259,7 +259,8 @@ class IntelPackTests(unittest.TestCase):
 
 def release_zip(version, extra=None, init_version=None, prefix=None):
     files = {"blotter/__init__.py": f'__version__ = "{init_version or version}"\n', "blotter/app.py": "new\n",
-             "setup.bat": "@echo off\r\nnew\r\n", "requirements.txt": "same\n", **(extra or {})}
+             "setup.bat": "@echo off\r\nnew\r\n", "requirements.txt": "same\n", "python/python.exe": "new python",
+             **(extra or {})}
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as z:
         for name, text in files.items():
@@ -299,6 +300,8 @@ class UpdateTests(unittest.TestCase):
         (self.root / "blotter" / "old_only.py").write_text("old")
         (self.root / "setup.bat").write_text("old")
         (self.root / "requirements.txt").write_bytes(b"same\n")
+        (self.root / "python").mkdir()
+        (self.root / "python" / "python.exe").write_text("old python")
         (self.root / ".venv").mkdir()
         (self.root / ".venv" / "keep").write_text("venv")
 
@@ -325,11 +328,27 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse((self.root / "blotter" / "old_only.py").exists(), "the old program folder is replaced")
         self.assertEqual((self.root / ".update-old" / "setup.bat").read_text(), "old")
         self.assertEqual((self.root / ".venv" / "keep").read_text(), "venv")
-        self.assertFalse((self.root / ".update-new").exists())
 
-    def test_changed_requirements_ask_update_bat_for_the_packages(self):
-        release, files = publish(self.key, "0.3.0", release_zip("0.3.0", {"requirements.txt": "more\n"}))
-        self.assertEqual(self.update([release], files), selfupdate.REQUIREMENTS_CHANGED)
+    def test_the_python_folder_waits_for_update_bat(self):
+        """Windows can't move it while this program runs from it."""
+        release, files = publish(self.key, "0.3.0", release_zip("0.3.0"))
+        self.assertEqual(self.update([release], files), 0)
+        self.assertEqual((self.root / "python" / "python.exe").read_text(), "old python")
+        self.assertEqual((self.root / ".update-new" / "python" / "python.exe").read_text(), "new python")
+        self.assertTrue((self.root / ".update-new" / selfupdate.PYTHON_READY).is_file())
+        self.assertEqual(sorted(p.name for p in (self.root / ".update-new").iterdir()),
+                         [selfupdate.PYTHON, selfupdate.PYTHON_READY], "the rest is already in place")
+
+    def test_a_zip_without_python_is_refused(self):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as z:
+            z.writestr("blotter-0.3.0/blotter/__init__.py", '__version__ = "0.3.0"\n')
+            z.writestr("blotter-0.3.0/setup.bat", "new")
+        body = data.getvalue()
+        manifest = {"version": "0.3.0", "size": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+        with self.assertRaises(selfupdate.Refused):
+            selfupdate.install(self.root, body, manifest)
+        self.unchanged()
 
     def test_no_means_nothing_downloaded_or_changed(self):
         release, files = publish(self.key, "0.3.0", release_zip("0.3.0"))
@@ -422,6 +441,7 @@ class UpdateTests(unittest.TestCase):
         self.unchanged()
         self.assertEqual((self.root / "blotter" / "__init__.py").read_text(), '__version__ = "0.2.0"\n')
         self.assertEqual((self.root / "requirements.txt").read_text(), "same\n")
+        self.assertFalse((self.root / ".update-new").exists(), "no half-made Python for update.bat to swap in")
 
     def test_update_bat_runs_as_one_block(self):
         lines = (ROOT / "update.bat").read_text(encoding="utf-8").splitlines()

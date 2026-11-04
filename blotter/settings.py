@@ -8,7 +8,7 @@ from . import config
 
 DEFAULTS = {
     "setup_done": False,     # the first-run setup was saved or skipped
-    "clamav": True,          # run ClamAV while Blotter is open (if it is set up)
+    "clamav": False,         # opt-in: run ClamAV while Blotter is open; switching it on sets it up (a big download)
 }
 
 _lock = threading.Lock()

@@ -42,7 +42,7 @@ class RegistryTests(unittest.TestCase):
             checks = {c.ID: c for c in load_checks()}
         [finding] = checks["yara_rules"].scan("x")
         self.assertEqual(finding.level, ERROR)
-        self.assertIn("Run setup.bat again", finding.text)
+        self.assertIn("unpack the release zip again", finding.text)
 
 
 def vt_data(stats, results=None, label=None):

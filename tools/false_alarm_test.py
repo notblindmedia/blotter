@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\python tools\\false_alarm_test.py "D:\\Trusted files" [--offline] [--skip capa,clamav] [--parallel 1]
 
-Target for about 100 trusted files (game mods included): 0 Malicious, at most 5 Suspicious.
+Target for about 100 trusted files (game mods included): 0 Malicious, at most 5 "Caution: signs of hiding".
 The originals are only read; Blotter checks copies, one file at a time by default (capa uses a lot
 of the PC; checking several at once makes it run out of time). Each file's answer is the final one,
 after the deep check has finished (the page shows an earlier answer while it runs; this test waits).
@@ -111,9 +111,9 @@ def report(folder, results, checks, minutes, total, stopped=None) -> tuple[str, 
     if stopped:
         lines += [f"THE RUN STOPPED EARLY: {stopped}", ""]
     for key in ORDER + sorted(set(counts) - set(ORDER)):
-        lines.append(f"  {title(key):<20} {counts.get(key, 0)}")
+        lines.append(f"  {title(key):<44} {counts.get(key, 0)}")
     met = counts.get("malicious", 0) == 0 and counts.get("suspicious", 0) <= 5 and not stopped
-    lines += ["", f"Target (0 Malicious, at most 5 Suspicious): {'MET' if met else 'NOT MET'}", ""]
+    lines += ["", f"Target (0 Malicious, at most 5 Caution: signs of hiding): {'MET' if met else 'NOT MET'}", ""]
     for key in [k for k in ORDER + sorted(set(counts) - set(ORDER)) if k != "no_known_detections"]:
         hits = [(s, r) for s, v, r in results if v == key]
         if hits:

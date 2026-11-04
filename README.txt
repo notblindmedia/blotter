@@ -12,21 +12,22 @@ admin tools for example. Blotter handles those carefully: it says what the
 file can do and that harmless tools do the same, instead of calling it
 malware.
 
-It runs on your own Windows 10 or 11 PC. It never needs admin rights.
-Nothing is installed system-wide except Python.
+It runs on your own Windows 10 or 11 PC. It never needs admin rights, and
+nothing gets installed: Blotter brings its own Python in its own folder.
 
 
 QUICK START (NEW HERE? READ ONLY THIS PART)
 
 You need: a Windows 10 or 11 PC with an Intel or AMD processor (Windows on
 ARM, such as Snapdragon laptops, isn't supported: setup stops there), an
-internet connection, about 1 GB of free space, and 15 minutes. No Git, no
-programming.
+internet connection for the rules, about 500 MB of free space, and 10
+minutes. No Git, no Python, no programming.
 
 1. Download: open https://github.com/notblindmedia/blotter/releases and,
-   under the newest release, click "blotter-X.Y.Z.zip". Only use the zip
-   from that page.
-2. Unpack: right-click the zip, choose "Extract All...", then "Extract".
+   under the newest release, click "blotter-X.Y.Z.zip" (about 70 MB). Only
+   use the zip from that page.
+2. Unpack: right-click the zip, choose "Extract All...", then "Extract"
+   (a few minutes: it holds about 9,000 files).
    Open the blotter-X.Y.Z folder that appears; inside it is another
    blotter-X.Y.Z folder, open that one too: it has setup.bat. When the
    folder is a folder inside a folder like that, or sits on a Desktop or
@@ -36,13 +37,7 @@ programming.
    is your Blotter: start it from there, and delete the old one when setup
    has finished.
 3. Set up (once): double-click setup.bat and answer its questions. Not
-   sure? Y for Python (if Windows asks to allow it, say yes), S to skip
-   the keys, N for ClamAV, Y for the desktop shortcut.
-   Does your PC use another antivirus than Microsoft Defender (Norton,
-   McAfee, Bitdefender, Avast, Kaspersky ...)? Then answer Y for ClamAV:
-   Windows switches Defender off when another antivirus takes over, and
-   without ClamAV Blotter has no antivirus engine, so every answer would
-   be "Couldn't fully check". The page says so when it notices.
+   sure? S to skip the keys, Y for the desktop shortcut.
 4. Compare: at the end setup.bat shows a check code (3 groups of 4
    letters and numbers). If the person who gave you Blotter sent you one,
    all 12 characters must be the same. If not, stop and ask them.
@@ -50,12 +45,21 @@ programming.
    Blotter.bat" in the folder), drop a file on the page that opens in
    your browser and read the answer. Keep the black window open while
    you use Blotter.
+   Does your PC use another antivirus than Microsoft Defender (Norton,
+   McAfee, Bitdefender, Avast, Kaspersky ...)? Then switch on ClamAV under
+   Settings: Windows switches Defender off when another antivirus takes
+   over, and without ClamAV Blotter has no antivirus engine, so every
+   answer would be "Couldn't fully check". The page says so when it notices.
 
-Windows warns that setup.bat came from the internet? Check the warning
-names setup.bat in your blotter-X.Y.Z folder, then click "More info" and
-"Run anyway". Do that only for the files in this folder.
-Something went wrong? The black window says what. Run setup.bat again;
-it repairs what is missing and keeps what works.
+The blue "Windows protected your PC" window names setup.bat or Start
+Blotter.bat from your blotter-X.Y.Z folder? Those two files aren't signed
+yet, so click "More info" and "Run anyway", for those two names only.
+Anything else that blocks Blotter (Smart App Control, "an Application
+Control policy has blocked this file", an antivirus warning, a file that
+won't run): stop there and send a screenshot to the person who gave you
+Blotter. Don't unblock files or change a security setting to get past it.
+Something else went wrong? The black window says what. Run setup.bat again;
+if that doesn't help, send a screenshot of it too.
 Newer versions: now and then, close Blotter and double-click update.bat
 (see UPDATES AND SIGNATURES).
 
@@ -117,11 +121,12 @@ the sandbox.
      installers do that; the card says so without counting it as a warning).
      A zip hidden after a picture, a document (PDF, Word, Excel, PowerPoint,
      OpenDocument, RTF) or a Java program (.jar) makes the answer at least
-     "Unusual", even when the files in it are clean, and the Office macro
-     check still reads the document part (the card names the document, not
-     "a ZIP archive", and lists each macro once). Two plain zips back to back only
-     get a note. A zip inside an older Word file's own data (newer Word keeps
-     its theme there) is unpacked and checked without the warning.
+     "Caution: risky abilities", even when the files in it are clean, and the
+     Office macro check still reads the document part (the card names the
+     document, not "a ZIP archive", and lists each macro once). Two plain zips
+     back to back only get a note. A zip inside an older Word file's own data
+     (newer Word keeps its theme there) is unpacked and checked without the
+     warning.
      Zips a program keeps inside its own code and resources are left alone.
 
 2. What it can do
@@ -162,9 +167,9 @@ the sandbox.
      a little: it forgives one warning sign, no more, because any company
      can buy a signing certificate. Engine detections that name malware are
      never quieted. A program signed with a certificate on the stolen list
-     gets no trust at all and is at least Suspicious, whatever Windows says
-     about the signature (stolen certificates are often revoked or expired
-     by then). The list is abuse.ch's blocklist of stolen and abused
+     gets no trust at all and is at least Caution: signs of hiding, whatever
+     Windows says about the signature (stolen certificates are often revoked
+     or expired by then). The list is abuse.ch's blocklist of stolen and abused
      code-signing certificates, never typed from memory: a copy ships in
      rules\stolen-certificates.txt, and the signed intel pack adds newer
      entries between releases (it can add entries, never remove one).
@@ -184,13 +189,14 @@ the sandbox.
      doesn't change the answer by itself.
    - Web pages and SVG pictures (.html .htm .mht .svg ...): "HTML
      smuggling", a page that carries a whole file as encoded text and
-     builds it in the browser as a download, is at least "Unusual" (and
-     "Suspicious" when that file is a program, script, shortcut, disk
-     image or archive). Their scripts get the JavaScript patterns below.
+     builds it in the browser as a download, is at least "Caution: risky
+     abilities" (and "Caution: signs of hiding" when that file is a program,
+     script, shortcut, disk image or archive). Their scripts get the
+     JavaScript patterns below.
      These checks and the script checks below go by the name's ending: a
      file ending in .js or .html is read as one whatever it starts with,
      and if its contents aren't plain text it counts as disguised
-     ("Suspicious"), also inside an archive.
+     ("Caution: signs of hiding"), also inside an archive.
    - Scripts and shortcuts (.ps1 .bat .cmd .vbs .js .hta .wsf .lnk ...):
      download-and-run lines, hidden windows, encoded commands, scrambled
      code, attempts to switch off Microsoft Defender. Web requests that only
@@ -214,12 +220,15 @@ the sandbox.
      Function, a packer, eval of decoded text, long lists of char codes).
 
 3. Who knows it
-   - ClamAV (an open-source antivirus) and Microsoft Defender scan it here on
-     your PC. ClamAV's generic guesses (names starting with Heuristics. or
+   - Microsoft Defender scans it here on your PC. So does ClamAV (an
+     open-source antivirus), if you switch it on under Settings: it is off
+     unless you do, because it downloads about 335 MB and uses about 1.5 GB
+     of memory. ClamAV's generic guesses (names starting with Heuristics. or
      PUA., packer names like Win.Packed.*, and .Generic names) are a warning
-     sign, not a detection: Suspicious at most, and Unusual for a program
-     signed by a well-known publisher ("ClamAV's generic packer guess; the
-     file is signed by ..."). Names of real malware families stay Malicious.
+     sign, not a detection: at most "Caution: signs of hiding", and "Caution:
+     risky abilities" for a program signed by a well-known publisher ("ClamAV's
+     generic packer guess; the file is signed by ..."). Names of real malware
+     families stay Malicious.
    - CIRCL hashlookup (no account needed) says whether it is known, common
      software. That lowers suspicion. Files under 1 KB aren't looked up:
      empty and tiny files share fingerprints with unrelated files.
@@ -239,7 +248,7 @@ Malicious
   A check recognises the file as malware: Defender, ClamAV, MalwareBazaar,
   a YARA rule for a known malware family, or 3 or more VirusTotal engines.
 
-Suspicious
+Caution: signs of hiding
   Warning signs, but no clear detection. Either
   - risky abilities PLUS something that hides: scrambled code, a name that
     lies, a packed program without a signature, or VirusTotal has never seen
@@ -251,7 +260,7 @@ Suspicious
     auto-run macro that can run programs, a broad malware rule, a ClamAV
     generic guess.
 
-Unusual
+Caution: risky abilities (common for mods)
   It can do risky things, but nothing hides it and nothing recognises it.
   Admin and system tools, installers that set up services, and game mods or
   cheats can land here. Only use it if you trust where it came from.
@@ -276,15 +285,15 @@ Couldn't fully check
   names the check and its error.
   Blotter then never says "No known detections", because what it couldn't
   check might be the dangerous part. Warnings it did find still show (and
-  Malicious or Suspicious still win).
+  Malicious or Caution: signs of hiding still win).
   Exception: for a program signed by a well-known publisher where capa
   couldn't finish (too big, too slow, out of memory or a crash), the answer
   is "Signed by <publisher>, deep check couldn't finish" instead: one answer
   however capa failed, and never "No known detections". If something else
   couldn't be checked too, it stays "Couldn't fully check". Unsigned
   programs, and programs signed by anyone else, keep "Couldn't fully check".
-  An unsigned program padded with lots of empty filler is Suspicious on its
-  own (a trick to get past scanners' size limits).
+  An unsigned program padded with lots of empty filler is Caution: signs of
+  hiding on its own (a trick to get past scanners' size limits).
 
 Couldn't check
   None of the checks could run.
@@ -294,8 +303,8 @@ its own memory runnable, talking to a device driver, .NET loading its own
 parts, compressed .NET resources, code that checks card-like numbers). On
 their own they don't change the answer; they only show under Details. They
 count when the program is also unsigned, packed, or unknown to VirusTotal:
-one of those makes it Unusual; two of those, or one plus hiding or a lying
-name, makes it Suspicious.
+one of those makes it Caution: risky abilities; two of those, or one plus
+hiding or a lying name, makes it Caution: signs of hiding.
 
 Each risky ability comes with what else does the same, for example:
 "It can inject code into other running programs. Cheats, mod loaders and
@@ -306,28 +315,27 @@ Blotter never calls a file "safe".
 
 SETUP (ONCE)
 
-1. Double-click setup.bat. It works in a folder unpacked from a release
-   zip; Git isn't needed.
+1. Double-click setup.bat. It installs nothing: Blotter's Python and all its
+   parts are already in the folder. No Git, Python or admin rights needed.
    - If the folder is in OneDrive, or is a blotter-X.Y.Z folder inside
      another one (what "Extract All" makes), it offers to copy Blotter to
-     %USERPROFILE%\Blotter and continue there (the .venv folder it makes
-     would otherwise sync to OneDrive). The new folder is your Blotter from
-     then on; you can delete the old one when setup has finished.
-   - If Python 3.12 isn't installed, it offers to install it with winget.
-   - It makes a private Python folder (.venv) inside the Blotter folder and
-     installs exact, checksum-verified, ready-made versions of the parts
-     Blotter needs (listed in requirements.txt). No build scripts run.
+     %USERPROFILE%\Blotter and continue there (OneDrive would otherwise
+     sync the thousands of files in the python folder). The new folder is
+     your Blotter from then on; you can delete the old one when setup has
+     finished.
+   - It checks that Blotter's Python and parts can load on this PC. If
+     Windows or an antivirus stops them, it says so and stops: don't unblock
+     anything, send a screenshot to the person who gave you Blotter.
    - It downloads the rules (YARA Forge and capa, a few MB, checked by
      checksum) and the signed intel pack.
    - It offers the API keys: Y to paste them (they aren't shown while you
      paste; just Enter skips one), S to skip.
-   - It asks whether to set up ClamAV (about 225 MB once, plus about 110 MB
-     of signatures). Say N to skip; you can run setup.bat again later. If
-     your PC uses another antivirus than Microsoft Defender, say Y.
    - It offers a desktop shortcut to "Start Blotter.bat" (Y or N). The
      shortcut only opens Blotter when you double-click it.
    - It shows the check code of Blotter's two signing keys (see UPDATES
      AND SIGNATURES).
+   Skipped setup? "Start Blotter.bat" works anyway: it fetches the rules at
+   its first start, and its first page offers the keys.
 
 2. API keys are optional. Blotter works without them; only the VirusTotal
    and MalwareBazaar answers are missing. If you want them:
@@ -352,10 +360,10 @@ you say yes. It never updates its code by itself.
   isn't signed, one whose signature or zip doesn't match (tampered), and
   any version that isn't newer than yours. Then it shows what changed and
   asks before downloading and installing anything.
-- It replaces the program folders and files, keeps your .venv, settings,
-  keys, cache and trusted files, and keeps the old version in .update-old
-  until the next update. If the new version needs other packages, it
-  installs them with the same checksum checks as setup.bat.
+- It replaces the program folders and files, Blotter's own Python
+  included, keeps your settings, keys, cache and trusted files, and keeps
+  the old version in .update-old until the next update. Nothing comes from
+  anywhere but that one signed zip.
 - The intel pack is signed with a second key, the pack key, which can only
   sign data: Blotter accepts from a pack nothing but plain lists it checks
   line by line (for now the stolen-certificate list), never an older pack
@@ -367,7 +375,7 @@ you say yes. It never updates its code by itself.
   download was itself tampered with, it could print a false code;
   comparing protects you best when the code reaches you another way (a
   message from that person). Each key's full fingerprint (8 groups of 4):
-  .venv\Scripts\python -m blotter.signing --fingerprints
+  python\python -m blotter.signing --fingerprints
 - update.bat keeps your settings, keys and trusted files. A list you
   edited yourself in the rules folder is replaced by the new version's.
 - The rules (YARA Forge, weekly) and the intel pack (daily) refresh when
@@ -383,8 +391,8 @@ USING IT
    secret code, puts it in the address once and swaps it for a cookie only
    this page can use. A bookmark therefore won't work after a restart; just
    double-click "Start Blotter.bat" again (it also reopens a running Blotter).
-   The first start takes a few seconds longer: Blotter copies a private
-   Python (about 35 MB) for its sandbox.
+   The first start takes a little longer: Blotter fetches any rules it
+   doesn't have yet and lets its sandbox read its own folder.
 
 2. The first time, a short setup offers the two keys. Paste them and press
    "Save keys", or press "Skip for now". Keys are stored in Windows
@@ -444,7 +452,9 @@ USING IT
 7. Test mode, for test runs (automated test runs always use it):
    "Start Blotter.bat" --test-mode (or python -m blotter --test-mode).
    The Microsoft Defender check is left out, every card says "Test mode:
-   Defender off", and the EICAR button is hidden. It refuses to start
+   Defender off", and the EICAR button is hidden. Without ClamAV switched on
+   no antivirus engine scans, so answers then say "Couldn't fully check". It
+   refuses to start
    while a normal Blotter runs (close that one first). For a full check,
    close it and start Blotter normally.
 
@@ -458,7 +468,10 @@ today). "Check again online" (under Details) asks afresh at any time.
 SETTINGS
 
 - API keys (optional).
-- ClamAV on or off. ClamAV keeps its signatures in memory (about 1-1.5 GB)
+- ClamAV on or off: off unless you switch it on. The first time, that
+  downloads ClamAV (about 225 MB) and its signatures (about 110 MB); Settings
+  says how far it is, and if the download fails it goes back to off and says
+  why. ClamAV keeps its signatures in memory (about 1-1.5 GB)
   while it runs. It starts with the first check and stops again after 10
   minutes without one, so it only holds that memory while you check files;
   turn it off if the PC needs the memory even then.
@@ -482,7 +495,7 @@ card says "ClamAV port taken by another program" and ClamAV counts as
 unavailable. Its signatures (in %LOCALAPPDATA%\Blotter\clamav-db)
 are refreshed once a day by ClamAV's own updater, freshclam, while Blotter
 is open. It listens only on this PC (127.0.0.1, port 4849).
-To set it up later: run setup.bat again and answer Y.
+To set it up: switch it on under Settings.
 
 
 IF WINDOWS OR AN ANTIVIRUS WARNS ABOUT BLOTTER'S OWN FOLDERS
@@ -519,8 +532,8 @@ exclusion.
 CHECKING THAT IT WORKS
 
 - A normal file: drop a program installer you trust, for example the
-  Python installer. Expected: No known detections (or Unusual, with the
-  reason, if it is a tool that can do risky things).
+  Python installer. Expected: No known detections (or Caution: risky
+  abilities, with the reason, if it is a tool that can do risky things).
 
 - EICAR: press "Check the EICAR test file" on the Blotter page. EICAR is a
   standard test file that every antivirus is built to detect; it contains
@@ -543,7 +556,7 @@ tools\False alarm test.bat (or double-click it and type the folder). Close
 Blotter first: the test uses the PC fully. It checks one file at a time,
 prints how many got each answer, then lists every file that didn't get "No
 known detections", with its reasons. Target: 0 Malicious and at most 5
-Suspicious.
+Caution: signs of hiding.
 The report is saved in %LOCALAPPDATA%\Blotter even if the run stops early
 (each result is also saved the moment it is known, in a .jsonl file next to
 it). The test waits for each file's final answer, after the deep check. Big
@@ -551,7 +564,7 @@ programs take a minute or two each for capa (a few up to 15); with a
 VirusTotal key, lookups add 15 seconds a file (4 a minute). To skip the online
 lookups, open a command window in the Blotter folder and run:
 
-    .venv\Scripts\python tools\false_alarm_test.py "D:\My trusted files" --offline
+    python\python tools\false_alarm_test.py "D:\My trusted files" --offline
 
 Your trusted list is ignored during this test.
 
@@ -581,10 +594,14 @@ WHERE THINGS ARE
   (blotter\cleanup.py) that refuses anything outside "incoming" or the
   sandbox's own work folder and removes links and junctions themselves,
   never what they point to.
-- The sandbox's private Python: %LOCALAPPDATA%\Blotter\runtime. Blotter gives
-  its sandbox read access to that folder, the Blotter folder and the rules
-  folder (Windows permissions, recorded in sandbox-grants.txt). Nothing
-  outside Blotter's own folders is changed.
+- Blotter's Python: the python folder here, the official embeddable Python
+  from python.org with the parts Blotter needs in Lib\site-packages. A file
+  next to it (python313._pth) limits where it loads code from: its standard
+  library, this folder and those parts, never the current folder, PYTHONPATH
+  or the registry. Blotter gives its sandbox read access to this folder and
+  the rules folder (Windows permissions, recorded in
+  %LOCALAPPDATA%\Blotter\sandbox-grants.txt). Nothing outside Blotter's own
+  folders is changed.
 - This start's secret page code: %LOCALAPPDATA%\Blotter\session-token
   (deleted when Blotter closes).
 - API keys: Windows Credential Manager, entries named "Blotter".
@@ -617,6 +634,13 @@ settings, keys) only works as a POST with the code in a header.
 
 FOR DEVELOPERS
 
+A Git copy has no python folder (only a release has one). Make a .venv with
+64-bit Python 3.13; Start Blotter.bat and setup.bat then use it:
+
+    py -3.13 -m venv .venv
+    .venv\Scripts\python -m pip install --require-hashes --only-binary=:all:
+    --no-deps -r requirements.txt
+
 Tests (they never touch the real keys, cache, settings or Defender, and
 never write EICAR or the scrambled test script to disk):
 
@@ -641,9 +665,10 @@ Adding a check:
   meta fields Blotter reads.
 
 Updating packages:
-- Versions are pinned with checksums in requirements.txt, and setup
-  installs with --require-hashes --only-binary=:all: --no-deps (no build
-  scripts run, and nothing outside the list is installed).
+- Versions are pinned with checksums in requirements.txt, for 64-bit Python
+  3.13, and make_release.py installs them with --require-hashes
+  --only-binary=:all: --no-deps (no build scripts run, and nothing outside the
+  list is installed).
 - Change them only on purpose, pick releases at least two weeks old, and
   regenerate the checksums from PyPI. oletools' helper win-unicode-console
   is left out on purpose: it has no ready-made package and only serves a
@@ -657,7 +682,12 @@ Making a release (nothing is published by these steps alone):
 2. .venv\Scripts\python tools\make_release.py
    Builds blotter-X.Y.Z.zip from the committed files only (no tests, no
    developer tools, no STATUS.md) and blotter-X.Y.Z.json, the manifest.
-   The same commit always gives the same zip.
+   It adds the python folder: the official embeddable Python (address and
+   checksum in tools\python-embed.txt, which python.org lists; it is kept in
+   %LOCALAPPDATA%\Blotter\build-cache) with every package of requirements.txt
+   installed into it. Run it with the .venv, which must be Python 3.13.
+   The same commit always gives the same zip. Its .pyc files aren't checked
+   against the .py files, so in a release a changed .py has no effect.
 3. On the PC that holds the release key: drag the .json onto
    tools\sign-release\sign-release.bat (see the README.txt there). It
    checks the zip, shows what changed, and writes blotter-X.Y.Z.json.sig.

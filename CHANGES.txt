@@ -6,10 +6,17 @@ one "- " line per change. "next" collects changes until the next release.
 
 0.9.0
 - First release for friends (a beta: tell me what was unclear).
+- Blotter brings its own Python 3.13 and all its parts in the zip: no Python
+  to install, no pip, no downloads from PyPI on your PC.
+- ClamAV is off unless you switch it on under Settings, which then downloads
+  it.
+- Two answers have clearer names: "Caution: risky abilities (common for mods)"
+  and "Caution: signs of hiding".
+- While a big archive is checked, the card counts the files checked so far.
 - Releases are signed. update.bat installs a newer Blotter only if the
   release key signed it, and never an older version than the one you have.
 - A program signed with a certificate abuse.ch lists as stolen or abused
-  for malware gets no publisher trust and is at least Suspicious
+  for malware gets no publisher trust and is at least Caution: signs of hiding
   (474 certificates in this release).
 - The intel pack: signed lists (for now the stolen certificates) that
   Blotter fetches between releases. Data only, never code.
@@ -29,12 +36,12 @@ one "- " line per change. "next" collects changes until the next release.
   compiled help) give "Couldn't fully check"
   instead of "No known detections".
 - Web pages and SVG pictures that build a hidden file as a download
-  ("HTML smuggling") are at least Unusual.
+  ("HTML smuggling") are at least Caution: risky abilities.
 - A PDF with junk before its header is still checked as a PDF. The card
   adds a note about the trick; the note alone doesn't change the answer.
 - Online answers are asked again after 7 days.
 - When Microsoft Defender is switched off because another antivirus took
-  over, the card and the page say to set up ClamAV.
+  over, the card and the page say to switch on ClamAV.
 - setup.bat offers to copy Blotter out of OneDrive or out of the folder
   inside a folder that "Extract All" makes, and stops with a plain message
   on Windows on ARM. The shortcut and the page have Blotter's icon.
