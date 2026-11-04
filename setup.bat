@@ -40,16 +40,16 @@ goto place_offer
 echo  This Blotter folder is inside OneDrive, which would copy its thousands of
 echo  files to the internet and can later hide them from Blotter.
 :place_offer
-echo  A better place is %TARGET%.
+echo  A better place is "%TARGET%".
 if exist "%TARGET%" goto place_taken
 choice /c YN /m " Copy Blotter there and continue setup from there"
 if errorlevel 2 goto place_stay
-robocopy "%HERE%" "%TARGET%" /E /XD .venv .git /NFL /NDL /NJH /NJS /NP >nul
+robocopy "%HERE%" "%TARGET%" /E /XD .venv .git /R:2 /W:2 /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 goto place_failed
 echo.
-echo  Copied. Setup continues in a new window, from %TARGET%.
-echo  When it has finished, you can delete this folder: %HERE%
-echo  From now on, Blotter is in %TARGET%.
+echo  Copied. Setup continues in a new window, from "%TARGET%".
+echo  When it has finished, you can delete this folder: "%HERE%"
+echo  From now on, Blotter is in "%TARGET%".
 echo.
 start "Blotter setup" "%TARGET%\setup.bat"
 pause

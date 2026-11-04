@@ -181,6 +181,7 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
         if "clamav" in body:
+            clamav_setup["error"] = ""
             if new["clamav"] and clamav.installed():
                 clamav.service.start()
             elif new["clamav"]:

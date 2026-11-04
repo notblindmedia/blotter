@@ -115,6 +115,9 @@ class Runner:
     def _score(self, job):
         job.trusted = self.trust.get(job.sha256) if self.trust else None
         findings = [f for c in job.checks.values() for f in c["findings"]]
+        if self.test_mode and any(f.check == "clamav" and f.level == SKIPPED for f in findings):
+            findings.append(Finding("clamav", ERROR, "Test mode has no Defender check and ClamAV isn't on, so no "
+                                                     "antivirus engine scanned this file."))
         job.verdict = decide(findings, trusted=bool(job.trusted))
         still = [c["name"] for c in job.checks.values() if c["state"] != "done"]
         if still:

@@ -110,12 +110,16 @@ def _write_configs() -> tuple:
     return clamd, fresh
 
 
+_freshclam_one = threading.Lock()  # Settings' first download and a check that wakes ClamAV can ask at the same time
+
+
 def freshclam() -> str:
     """Download or refresh the signatures. Blocks; returns a sentence."""
     _, fresh = _write_configs()
     command = [str(config.CLAMAV_DIR / "freshclam.exe"), f"--config-file={fresh}", f"--datadir={config.CLAMAV_DB}",
                "--stdout"]
-    code, out, err = procs.run(command, timeout=FRESHCLAM_TIMEOUT)
+    with _freshclam_one:
+        code, out, err = procs.run(command, timeout=FRESHCLAM_TIMEOUT)
     text = (out + err).decode("utf-8", "replace")
     if code is None:
         raise RuntimeError("freshclam took longer than 30 minutes")

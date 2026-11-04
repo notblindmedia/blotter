@@ -35,7 +35,7 @@ JOB_TIMEOUT = 20 * 60  # each file's final answer, after the deep check (capa ru
 
 def title(key: str) -> str:
     """The answer's name; one Blotter adds later still prints instead of stopping the run."""
-    return VERDICTS[key][0] if key in VERDICTS else key
+    return VERDICTS[key][0].replace(" by {publisher}", "") if key in VERDICTS else key
 
 
 def copy_for_check(source: Path):

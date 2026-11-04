@@ -197,10 +197,17 @@ def prepare():
             if not bundled():
                 _copy_runtime()
             sid_ptr, sid = _container_sid()
-            for folder in ([] if bundled() else [RUNTIME]) + [config.ROOT, config.HOME / "rules"]:
+            folders = ([] if bundled() else [RUNTIME]) + [config.ROOT, config.HOME / "rules"]
+            for folder in folders:
                 _ensure_grant(folder, sid)
             _state.update(mode="appcontainer", sid=sid, sid_ptr=sid_ptr)
-            if _works():
+            works = _works()
+            if not works:  # the record outlives the folder: one unpacked again in the same place has lost its grant
+                for folder in folders:
+                    _forget_grant(folder)
+                    _ensure_grant(folder, sid)
+                works = _works()
+            if works:
                 _state["why"] = ""
                 return public_state()
             why.append("an AppContainer worker couldn't start")

@@ -2,6 +2,8 @@
 setlocal
 cd /d "%~dp0"
 title Blotter update
+rem An earlier update stopped between moving the old Python out and the new one in: finish that first.
+if not exist "python\python.exe" if exist ".update-new\python-ready" if exist ".update-new\python\python.exe" move ".update-new\python" "python" >nul 2>&1
 set "PY=python\python.exe"
 if not exist "%PY%" set "PY=.venv\Scripts\python.exe"
 rem Everything runs as one block on purpose. Windows reads a .bat file bit by bit while running it, and an
@@ -23,6 +25,7 @@ rem confuse this run. No brackets in the echo lines below: they would end the bl
     "%PY%" -m blotter.selfupdate
     rem Windows can't move the python folder while Python runs from it, so it goes in here, after Python has closed.
     rem Also after an earlier update that couldn't finish this step. Only a folder selfupdate marked as whole.
+    if exist ".update-new\python-ready" if not exist ".update-new\python\python.exe" rmdir /s /q ".update-new"
     if exist ".update-new\python-ready" (
         if not exist ".update-old" mkdir ".update-old"
         if exist ".update-old\python" rmdir /s /q ".update-old\python"

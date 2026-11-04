@@ -110,7 +110,7 @@ def main() -> int:
 
     import uvicorn
 
-    from . import clamav, sandbox, updates
+    from . import clamav, sandbox, settings, updates
     from .analyze import yararules
     from .app import clean_incoming, create_app
 
@@ -130,6 +130,8 @@ def main() -> int:
     # Weekly YARA Forge refresh (skipped when the rules are less than a week old). ClamAV's signatures are
     # refreshed now if due; ClamAV itself starts with the first check and rests after 10 idle minutes.
     threading.Thread(target=lambda: (updates.rules(), yararules.load()), daemon=True).start()
+    if settings.load()["clamav"] and not clamav.installed():
+        settings.update({"clamav": False})  # closed during its first download; switching it on again starts over
     clamav.service.start()
     if "--no-browser" not in sys.argv:
         threading.Thread(target=_open_when_ready, daemon=True).start()

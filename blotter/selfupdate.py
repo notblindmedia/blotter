@@ -208,6 +208,10 @@ def run(root: Path = config.ROOT, current: str = __version__, ask=input) -> int:
     except Refused as e:
         print(f"  Update refused: {e}.")
         return 1
+    except OSError as e:
+        print(f"  Update stopped: {e.strerror or e}. The disk may be full, or a Blotter file is open. "
+              "Your Blotter wasn't changed; run update.bat again.")
+        return 1
     print(f"  Blotter {manifest['version']}'s program files are in place. The old version is in the .update-old folder.")
     return 0
 
