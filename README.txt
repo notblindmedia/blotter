@@ -53,7 +53,8 @@ minutes. No Git, no Python, no programming.
 
 The blue "Windows protected your PC" window names setup.bat or Start
 Blotter.bat from your blotter-X.Y.Z folder? Those two files aren't signed
-yet, so click "More info" and "Run anyway", for those two names only.
+(Blotter is free and has no paid Windows certificate), so click "More info"
+and "Run anyway", for those two names only.
 Anything else that blocks Blotter (Smart App Control, "an Application
 Control policy has blocked this file", an antivirus warning, a file that
 won't run): stop there and send a screenshot to the person who gave you
