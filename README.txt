@@ -51,10 +51,10 @@ minutes. No Git, no Python, no programming.
    over, and without ClamAV Blotter has no antivirus engine, so every
    answer would be "Couldn't fully check". The page says so when it notices.
 
-The blue "Windows protected your PC" window names setup.bat or Start
-Blotter.bat from your blotter-X.Y.Z folder? Those two files aren't signed
-(Blotter is free and has no paid Windows certificate), so click "More info"
-and "Run anyway", for those two names only.
+The blue "Windows protected your PC" window names setup.bat, Start
+Blotter.bat or update.bat from your blotter-X.Y.Z folder? Those three files
+aren't signed (Blotter is free and has no paid Windows certificate), so click
+"More info" and "Run anyway", for those three names only.
 Anything else that blocks Blotter (Smart App Control, "an Application
 Control policy has blocked this file", an antivirus warning, a file that
 won't run): stop there and send a screenshot to the person who gave you

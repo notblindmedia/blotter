@@ -162,6 +162,7 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
 
         def work():
             try:
+                clamav.check_home()  # before the 335 MB download, not after
                 updates.clamav()
                 clamav.freshclam()
                 clamav.service.start()

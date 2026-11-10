@@ -501,5 +501,65 @@ class SmallFixTests(unittest.TestCase):
         self.assertEqual(false_alarm_test.title("deep_check_unfinished"), "Signed, deep check couldn't finish")
 
 
+class LastReviewTests(unittest.TestCase):
+    """The last review before release (2026-11-10)."""
+
+    def update(self, **get):
+        import contextlib
+        import io
+        from blotter import selfupdate
+        root = Path(tempfile.mkdtemp())
+        out = io.StringIO()
+        with mock.patch.object(selfupdate, "_running", return_value=False), \
+                mock.patch.object(selfupdate.network, "get", **get), contextlib.redirect_stdout(out):
+            code = selfupdate.run(root=root, current="0.2.0", ask=lambda q: self.fail("nothing to ask"))
+        self.assertEqual(list(root.iterdir()), [], "nothing was changed")
+        return code, out.getvalue()
+
+    def test_update_offline_or_with_a_strange_answer_says_so(self):
+        import requests
+        not_json = mock.Mock(status_code=200, json=mock.Mock(side_effect=ValueError("no JSON")))
+        for get in ({"side_effect": requests.ConnectionError()}, {"return_value": not_json}):
+            code, out = self.update(**get)
+            self.assertEqual(code, 1)
+            self.assertIn("Couldn't reach GitHub", out)
+            self.assertNotIn("Traceback", out)
+
+    def test_update_sent_to_an_unlisted_address_says_where_to_get_it(self):
+        from blotter import network
+        code, out = self.update(side_effect=network.NotAllowed("Blotter may not contact new-storage.example"))
+        self.assertEqual(code, 1)
+        self.assertIn("releases page", out)
+
+    def test_clamav_says_plainly_it_cant_use_a_user_folder_with_accents(self):
+        with mock.patch.object(config, "HOME", Path("C:/Users/Zoë/AppData/Local/Blotter")):
+            with self.assertRaisesRegex(RuntimeError, "letters like é"):
+                clamav._write_configs()
+        clamav.check_home()  # the test folder is plain
+
+    def test_old_signatures_still_work_when_the_refresh_fails(self):
+        service = clamav.Service()
+        service._want = True
+        launched = []
+
+        def launch():
+            launched.append(1)
+            service._stop.set()
+
+        with mock.patch.object(clamav.settings, "load", return_value={"clamav": True}), \
+                mock.patch.object(clamav, "installed", return_value=True), \
+                mock.patch.object(clamav, "has_signatures", return_value=True), \
+                mock.patch.object(clamav, "signatures_age", return_value=float(10 ** 6)), \
+                mock.patch.object(clamav, "freshclam", side_effect=RuntimeError("freshclam failed: offline")), \
+                mock.patch.object(service, "_launch", launch), mock.patch.object(service, "_set"):
+            service._loop()
+        self.assertEqual(launched, [1], "clamd starts with the signatures it has")
+        self.assertIn("offline", service.message)
+
+    def test_readme_lets_friends_past_the_blue_window_for_update_bat_too(self):
+        text = " ".join((ROOT / "README.txt").read_text(encoding="utf-8").split())
+        self.assertIn("setup.bat, Start Blotter.bat or update.bat", text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -194,6 +194,13 @@ def run(root: Path = config.ROOT, current: str = __version__, ask=input) -> int:
     except Refused as e:
         print(f"  Update refused: {e}. Nothing was changed.")
         return 1
+    except network.NotAllowed as e:
+        print(f"  {e}, so the update stopped. Nothing was changed. "
+              "Download the newest zip from Blotter's releases page on GitHub instead.")
+        return 1
+    except (OSError, ValueError) as e:  # requests' errors are OSErrors; ValueError: GitHub's answer wasn't JSON
+        print(f"  Couldn't reach GitHub ({type(e).__name__}). Nothing was changed; try again when you're online.")
+        return 1
     print(f"\n  Blotter {manifest['version']} is available, signed with the release key")
     print(f"  (check code {signing.check_code()}).\n\n  What changed:")
     for line in manifest.get("changes") or ["(no notes)"]:
@@ -207,6 +214,10 @@ def run(root: Path = config.ROOT, current: str = __version__, ask=input) -> int:
         install(root, _fetch(zip_url, MAX_ZIP), manifest)
     except Refused as e:
         print(f"  Update refused: {e}.")
+        return 1
+    except network.NotAllowed as e:
+        print(f"  {e}, so the update stopped. Your Blotter wasn't changed. "
+              "Download the newest zip from Blotter's releases page on GitHub instead.")
         return 1
     except OSError as e:
         print(f"  Update stopped: {e.strerror or e}. The disk may be full, or a Blotter file is open. "

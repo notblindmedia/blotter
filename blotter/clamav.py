@@ -77,7 +77,15 @@ def regex_path(path) -> str:
     return re.sub(r"([\\.^$|?*+()\[\]{}])", r"\\\1", str(path))
 
 
+def check_home() -> None:
+    """freshclam.conf must be plain ASCII, and whether ClamAV copes with other letters in its paths is untested."""
+    if not str(config.HOME).isascii():
+        raise RuntimeError("ClamAV can't run from a Windows user folder with letters like é or ü in its name, "
+                           "so it stays off")
+
+
 def _write_configs() -> tuple:
+    check_home()
     config.CLAMAV_DB.mkdir(parents=True, exist_ok=True)
     # Blotter only ever streams the one file being checked to clamd (INSTREAM), so clamd never walks
     # these folders. The exclusions are a second guard: Blotter's rules describe malware and its
@@ -275,13 +283,16 @@ class Service:
         if not installed():
             self._set("not_installed")
             return
+        stale = ""
         try:
             if not has_signatures() or signatures_age() > UPDATE_EVERY:
                 self._set("updating", "Downloading ClamAV's signatures")
                 freshclam()
         except Exception as e:
-            self._set("failed", str(e)[:300])
-            return
+            if not has_signatures():
+                self._set("failed", str(e)[:300])
+                return
+            stale = f"Last signature update failed: {str(e)[:200]}"  # offline: the old ones still work
         with self._lock:
             if self._sleep():
                 return
@@ -290,6 +301,8 @@ class Service:
         except Exception as e:
             self._failed(e)
             return
+        if stale:
+            self.message = stale
         next_update = time.monotonic() + 1800
         while not self._stop.wait(TICK):
             with self._lock:
