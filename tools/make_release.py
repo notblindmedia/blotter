@@ -31,7 +31,7 @@ from email.parser import BytesParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LEFT_OUT = ("tests/", "tools/sign-release/", "tools/make_release.py", "tools/intel_pack.py", "tools/python-embed.txt",
+LEFT_OUT = ("tests/", "docs/", "tools/sign-release/", "tools/make_release.py", "tools/intel_pack.py", "tools/python-embed.txt",
             ".gitignore", ".gitattributes")
 PRIVATE = re.compile(r"(^|/)(STATUS\.md|\.env)$|\.(pem|key|p12|pfx)$", re.IGNORECASE)
 PYTHON = (3, 13)
