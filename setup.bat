@@ -83,8 +83,7 @@ goto failed
 
 :have_python
 rem Blotter itself must load. The parts single checks need (YARA, 7z, signatures) only get a warning below:
-rem Smart App Control sometimes blocks one for a while, and those checks then fail closed (blotter
-ative.py).
+rem Smart App Control sometimes blocks one for a while, and those checks then fail closed (see native.py).
 "%PY%" -c "import blotter.app, blotter.checks" >nul 2>&1
 if not errorlevel 1 goto python_ok
 echo  Windows or an antivirus stopped part of Blotter from loading.
