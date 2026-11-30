@@ -6,6 +6,10 @@ one "- " line per change. "next" collects changes until the next release.
 
 0.9.0
 - First release for friends (a beta: tell me what was unclear).
+- If Windows (Smart App Control) blocks one of Blotter's parts, only the
+  checks that need it stop, with "Couldn't fully check" and the reason;
+  updates and intel packs are refused while signatures can't be checked.
+  Settings shows which parts are blocked.
 - Blotter brings its own Python 3.13 and all its parts in the zip: no Python
   to install, no pip, no downloads from PyPI on your PC.
 - ClamAV is off unless you switch it on under Settings, which then downloads

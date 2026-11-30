@@ -10,11 +10,20 @@ import urllib.error
 import urllib.request
 import webbrowser
 
-from . import config, keys
+from . import config, keys, native
 
 # Every start gets a new random code. The page only works when opened with it (see app.py). It is kept
 # in %LOCALAPPDATA%\Blotter\session-token so a second "Start Blotter" can open the running Blotter.
 TOKEN_FILE = config.HOME / "session-token"
+
+
+def _rules_quietly(yararules) -> None:
+    """Compile the YARA rules now so the first check is quick. A failure (Windows blocking the YARA engine, say)
+    shows on the cards and in Settings, not as a traceback in this window."""
+    try:
+        yararules.load()
+    except Exception:
+        pass
 
 
 def _saved_token() -> str:
@@ -108,11 +117,15 @@ def main() -> int:
         print(f"Another program is using port {config.PORT}, so Blotter can't start.")
         return 1
 
-    import uvicorn
+    try:
+        import uvicorn
 
-    from . import clamav, sandbox, settings, updates
-    from .analyze import yararules
-    from .app import clean_incoming, create_app
+        from . import clamav, sandbox, settings, updates
+        from .analyze import yararules
+        from .app import clean_incoming, create_app
+    except ImportError as e:  # Blotter's own page needs pydantic_core, an unsigned part (blotter/native.py)
+        print(native.start_failed(e))
+        return 1
 
     if not keys.backend_ok():
         print(f"Warning: Windows Credential Manager isn't available ({keys.backend_name()}); keys can't be saved.")
@@ -120,7 +133,7 @@ def main() -> int:
     yararules.migrate()  # rules from older versions were plain files; keep them encrypted now
     # Set up the sandbox (a Git copy's first start copies a private Python runtime, ~35 MB; a release has its own)
     # and compile the rules here, because sandboxed workers may not write to the rules folder.
-    threading.Thread(target=lambda: (sandbox.prepare(), yararules.load()), daemon=True).start()
+    threading.Thread(target=lambda: (sandbox.prepare(), _rules_quietly(yararules)), daemon=True).start()
     token = secrets.token_urlsafe(32)
     config.HOME.mkdir(parents=True, exist_ok=True)
     TOKEN_FILE.write_text(token, encoding="ascii")
@@ -129,7 +142,7 @@ def main() -> int:
     _on_close(stop)
     # Weekly YARA Forge refresh (skipped when the rules are less than a week old). ClamAV's signatures are
     # refreshed now if due; ClamAV itself starts with the first check and rests after 10 idle minutes.
-    threading.Thread(target=lambda: (updates.rules(), yararules.load()), daemon=True).start()
+    threading.Thread(target=lambda: (updates.rules(), _rules_quietly(yararules)), daemon=True).start()
     if settings.load()["clamav"] and not clamav.installed():
         settings.update({"clamav": False})  # closed during its first download; switching it on again starts over
     clamav.service.start()

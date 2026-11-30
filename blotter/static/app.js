@@ -62,6 +62,22 @@ const CLAMAV_WORDS = {
   stopped: "Not running", sleeping: "Resting to save memory; it starts with the next check",
 };
 
+// Unsigned parts Windows (Smart App Control) won't load (blotter/native.py); checks that need one fail closed.
+function partsText(p) {
+  if (!p || !p.checked) return "Checking Blotter's parts…";
+  if (p.error && !p.blocked.length) return `Not known yet: ${p.error}.`;
+  if (!p.blocked.length) return "None: Windows loads every part Blotter uses.";
+  const named = (b) => b.what + (b.file ? ` (${b.file})` : "");
+  const windows = p.blocked.filter((b) => b.blocked_by_windows).map(named);
+  const missing = p.blocked.filter((b) => !b.blocked_by_windows).map(named);
+  return [
+    windows.length ? `Windows (Smart App Control or a similar setting) won't load: ${windows.join("; ")}.` : "",
+    missing.length ? `Missing or damaged: ${missing.join("; ")}. Unpack the release zip again.` : "",
+    "Checks that need these answer \"Couldn't fully check\". Windows can change its mind by itself; " +
+      "Blotter looks again every 10 minutes. Don't switch Smart App Control off for Blotter.",
+  ].filter(Boolean).join(" ");
+}
+
 function showStatus(s) {
   status = s;
   testMode = !!s.test_mode;
@@ -84,6 +100,7 @@ function showStatus(s) {
   };
   $("sandbox-state").textContent = (SANDBOX_WORDS[s.sandbox.mode] || "Starting…") +
     (s.sandbox.why ? ` (${s.sandbox.why})` : "");
+  $("parts-state").textContent = partsText(s.parts);
   const r = s.rules;
   $("rules-state").textContent = r.updating ? "Updating…" :
     `YARA Forge: ${r.yara_forge ? "from " + r.yara_forge : "not downloaded"}. capa: ${r.capa ? "ready" : "not downloaded"}.` +

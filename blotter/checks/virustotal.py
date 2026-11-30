@@ -6,10 +6,7 @@ import datetime
 import threading
 import time
 
-import aiohttp
-import vt
-
-from .. import hashing, keys
+from .. import hashing, keys, native
 from ..findings import CLEAR, ERROR, MALICIOUS, SKIPPED, SUSPICIOUS, UNKNOWN, UNKNOWN_ONLINE, Finding, detected
 
 ID = "virustotal"
@@ -60,6 +57,7 @@ def scan(path) -> list[Finding]:
         return [Finding(ID, SKIPPED, "VirusTotal wasn't asked because no API key is set (optional, see Settings). "
                                      "\"Open on VirusTotal\" looks the file up in your browser instead.",
                         {"not_checked": "no_key"})]
+    vt, aiohttp = native.load("vt"), native.load("aiohttp")  # only when asked (pure Python, see native.py)
     sha = hashing.sha256_file(path)
     if not limiter.acquire(MAX_WAIT):
         return [Finding(ID, ERROR, "VirusTotal wasn't checked: the limit of 4 lookups a minute is used up. Try again in a minute.")]
@@ -79,6 +77,7 @@ def scan(path) -> list[Finding]:
 
 
 async def _lookup(key: str, sha: str):
+    vt = native.load("vt")
     async with vt.Client(key, timeout=REQUEST_TIMEOUT) as client:
         try:
             return await asyncio.wait_for(client.get_json_async(f"/files/{sha}"), REQUEST_TIMEOUT + 5)

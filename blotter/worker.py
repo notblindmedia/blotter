@@ -27,8 +27,8 @@ import time
 import uuid
 from pathlib import Path
 
-from . import config, procs, sandbox
-from .findings import LEVELS, NOTE, Finding
+from . import config, native, procs, sandbox
+from .findings import ERROR, LEVELS, NOTE, UNCHECKED, Finding
 
 PREFIX = "blotter.checks."
 # Where Blotter's code and packages are. Worked out once in Blotter itself and handed down
@@ -168,7 +168,10 @@ def main() -> None:
         if request.get("time_limit"):  # a check that runs a program of its own (capa) stops it before this
             os.environ["BLOTTER_TIME_LIMIT"] = str(int(request["time_limit"]))
         module = importlib.import_module(module_name)
-        findings = module.scan(request["path"])
+        try:
+            findings = module.scan(request["path"])
+        except native.Missing as e:  # Windows blocked a part this check needs: fail closed, in plain words
+            findings = [Finding(module.ID, ERROR, str(e), e.details(), [UNCHECKED])]
         if not all(isinstance(f, Finding) and f.level in LEVELS for f in findings):
             raise ValueError("bad findings")
         answer = {"findings": [f.to_dict() for f in findings]}

@@ -18,7 +18,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
-from .. import cleanup, config
+from .. import cleanup, config, native
 from . import filetype
 
 CHUNK = 1024 * 1024
@@ -322,7 +322,7 @@ def _tar_member(archive, name, target, budget, declared, password):
 
 def _7z_password(path, passwords):
     """None if the archive isn't locked, else the first password that opens it (or raise Locked)."""
-    import py7zr
+    py7zr = native.load("py7zr")  # native.Missing when Windows blocks it: the 7z fails closed
     try:
         with py7zr.SevenZipFile(path) as probe:
             if not probe.needs_password():
@@ -340,7 +340,7 @@ def _7z_password(path, passwords):
 
 
 def _7z(path, visit, budget, folder, passwords):
-    import py7zr
+    py7zr = native.load("py7zr")
     from py7zr.io import Py7zIO, WriterFactory
 
     password = _7z_password(path, passwords)

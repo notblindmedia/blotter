@@ -325,8 +325,14 @@ SETUP (ONCE)
      your Blotter from then on; you can delete the old one when setup has
      finished.
    - It checks that Blotter's Python and parts can load on this PC. If
-     Windows or an antivirus stops them, it says so and stops: don't unblock
-     anything, send a screenshot to the person who gave you Blotter.
+     Windows or an antivirus stops Blotter itself, it says so and stops:
+     don't unblock anything, send a screenshot to the person who gave you
+     Blotter. If Windows only blocks a part one check needs (the YARA
+     engine, the 7z reader, the signature check), it warns and goes on:
+     that check then answers "Couldn't fully check" with the reason, and
+     Settings, "Parts Windows blocks", shows what is blocked now. Smart App
+     Control sometimes blocks such a part only for a while. update.bat and
+     the intel pack refuse everything while the signature check is blocked.
    - It downloads the rules (YARA Forge and capa, a few MB, checked by
      checksum) and the signed intel pack.
    - It offers the API keys: Y to paste them (they aren't shown while you

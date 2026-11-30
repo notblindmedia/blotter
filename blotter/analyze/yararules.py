@@ -10,9 +10,7 @@ import io
 import os
 import re
 
-import yara
-
-from .. import config, vault
+from .. import config, native, vault
 from ..findings import MALICIOUS, SUSPICIOUS, Finding, detected, hiding, risky, unchecked
 
 MATCH_TIMEOUT = 60
@@ -23,12 +21,17 @@ PACKERISH = {"PACKED", "PACKER", "OBFUSCATED", "OBFUSCATION", "OBFUSC", "CRYPTER
 GENERIC = {"GENERIC", "GEN"}
 
 
+def _yara():
+    """The YARA engine, only when rules are used: it is an unsigned native part Windows may block (native.py)."""
+    return native.load("yara")
+
+
 def own_rules() -> dict:
     return {"own_" + re.sub(r"\W", "_", p.stem): p for p in sorted(config.OWN_RULES.glob("*.yar"))}
 
 
 def _key(own: dict) -> str:
-    h = hashlib.sha256(yara.__version__.encode())
+    h = hashlib.sha256(_yara().__version__.encode())
     for ns, p in [("forge", config.YARA_FORGE), *sorted(own.items())]:
         if p.is_file():
             st = p.stat()
@@ -50,15 +53,19 @@ def migrate() -> None:
 
 
 def load():
-    """Compiled rules (compiling them if needed), or None when there are no rule files at all."""
+    """Compiled rules (compiling them if needed), or None when there are no rule files at all. Raises native.Missing
+    when Windows blocks the YARA engine or the 7z reader of the rule store."""
     own = own_rules()
     if not own and not config.YARA_FORGE.is_file():
         return None
+    yara = _yara()
     key = _key(own).encode()
     try:
         stored = vault.read(config.YARA_COMPILED)
         if stored.get("key") == key:
             return yara.load(file=io.BytesIO(stored["rules.yarc"]))
+    except native.Missing:
+        raise  # the rule store itself can't be read: compiling afresh needs it too
     except Exception:  # missing or damaged cache: compile afresh
         pass
     sources = {ns: p.read_text(encoding="utf-8") for ns, p in own.items()}
@@ -127,7 +134,7 @@ def scan_target(rules, check, path=None, data=None, scope=None) -> list[Finding]
     target = {"data": data} if data is not None else {"filepath": str(path)}
     try:
         matches = rules.match(timeout=MATCH_TIMEOUT, **target)
-    except yara.TimeoutError:
+    except _yara().TimeoutError:
         return [unchecked(check, f"The YARA rules needed more than {MATCH_TIMEOUT} seconds, so Blotter stopped "
                                  "them.", {"scope": scope} if scope else {})]
     return [classify(check, m, scope) for m in matches[:25]]

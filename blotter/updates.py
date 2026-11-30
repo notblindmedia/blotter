@@ -21,7 +21,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import config, network
+from . import config, native, network
 
 FORGE_RELEASE = "https://api.github.com/repos/YARAHQ/yara-forge/releases/latest"
 FORGE_ASSET = "yara-forge-rules-core.zip"
@@ -106,7 +106,7 @@ def yara_forge(force=False) -> str:
     body = download(asset["browser_download_url"], digest.split(":", 1)[1], limit=50 * 1024 ** 2)
     with zipfile.ZipFile(io.BytesIO(body)) as z:
         text = z.read(FORGE_MEMBER)
-    import yara
+    yara = native.load("yara")
     yara.compile(source=text.decode("utf-8"))  # refuse a broken rules file before it replaces a working one
     from .analyze import yararules
     yararules.save_forge(text)  # encrypted at rest; never written as a plain .yar file
@@ -163,7 +163,7 @@ def rules(force=False) -> list[str]:
                       ("Intel pack", lambda: intel.refresh(force))):
         try:
             done.append(job())
-        except (UpdateError, OSError, ValueError, zipfile.BadZipFile) as e:
+        except (UpdateError, OSError, ValueError, zipfile.BadZipFile, native.Missing) as e:
             done.append(f"{name} update failed: {e}")
         except Exception as e:  # network errors and the like
             done.append(f"{name} update failed: {type(e).__name__}: {e}")

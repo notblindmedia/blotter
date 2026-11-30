@@ -22,7 +22,7 @@ import shutil
 import time
 from pathlib import Path
 
-from .. import config, hashing
+from .. import config, hashing, native
 from ..analyze import archives, filetype, office, program, scripts, yararules
 from . import filetype as filetype_check
 from . import pdf as pdf_check
@@ -71,6 +71,9 @@ class Sweep:
         self.rules = None
         try:
             self.rules = yararules.load()
+        except native.Missing as e:  # the files inside go unchecked by YARA: say so, fail closed
+            self.findings.append(Finding(ID, ERROR, f"YARA didn't check the files inside. {e}", e.details(),
+                                         [UNCHECKED]))
         except Exception:
             self.rules = None
 
@@ -87,6 +90,10 @@ class Sweep:
                 self.repaired.append(where)
         except archives.Locked:
             self.locked.append(prefix.rstrip("/") or "the archive")
+        except native.Missing as e:  # the 7z reader is blocked: this archive's files weren't checked
+            where = prefix.rstrip("/")
+            self.findings.append(Finding(ID, ERROR, f"Inside the archive, {where}: {e}" if where else str(e),
+                                         {**e.details(), **({"scope": where} if where else {})}, [UNCHECKED]))
         except archives.Bomb as e:
             self.too_big.append(f"{prefix.rstrip('/') or 'the archive'} because {e}")
 

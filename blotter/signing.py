@@ -11,13 +11,14 @@ signature, even if both keys were the same.
     python -m blotter.signing --fingerprints   also shows each key's full fingerprint
 """
 
+from __future__ import annotations
+
 import base64
 import binascii
 import hashlib
 import sys
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+from . import native
 
 # Base64 of each 32-byte public key. Empty means "not made yet": everything signed with it is refused.
 CODE_KEY = "EPI4e/Noa42vIciK/Wff6TTFSQD1gDgj6gCbll79//I="  # made 2026-11-01 on the signing PC; C7FB D957 ...
@@ -32,6 +33,15 @@ CHECK_LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 class BadSignature(Exception):
     pass
+
+
+def _ed25519():
+    """cryptography only when a signature is checked: its native part may be blocked by Windows (native.py). Then
+    every signature is refused: nothing is ever installed unchecked."""
+    try:
+        return native.load("cryptography.hazmat.primitives.asymmetric.ed25519")
+    except native.Missing as e:
+        raise BadSignature(f"Blotter can't check signatures right now, so it refuses this. {e}") from None
 
 
 def _raw(public_b64: str) -> bytes:
@@ -70,7 +80,10 @@ def sign(private: Ed25519PrivateKey, purpose: bytes, data: bytes) -> str:
 
 def verify(public: str, purpose: bytes, data: bytes, signature: bytes | str) -> None:
     """Raises BadSignature unless `signature` (base64) is the key's signature of purpose + data."""
-    key = Ed25519PublicKey.from_public_bytes(_raw(public))
+    raw = _raw(public)
+    ed25519 = _ed25519()
+    from cryptography.exceptions import InvalidSignature
+    key = ed25519.Ed25519PublicKey.from_public_bytes(raw)
     try:
         key.verify(base64.b64decode(signature.strip(), validate=True), purpose + data)
     except (binascii.Error, ValueError, InvalidSignature):

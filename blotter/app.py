@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import json
 import secrets
 import sys
 import threading
@@ -13,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import __version__, clamav, config, keys, network, procs, quarantine, sandbox, settings, updates
+from . import __version__, clamav, config, keys, native, network, procs, quarantine, sandbox, settings, updates, worker
 from .cache import Cache
 from .checks import load_checks
 from .checks.defender import find_scanner
@@ -34,6 +35,7 @@ def code_fingerprint() -> str:
             digest.update(str(path.relative_to(CODE)).encode() + b"\0" + path.read_bytes())
     return digest.hexdigest()
 VIRUS_BLOCKED = (225, 226)  # Windows: "contains a virus" / "virus deleted" while saving
+PARTS_EVERY = 600  # seconds between checks of which parts Windows blocks
 SHOWN = ("deep_check", "done")  # job states with an answer on the card (runner.py)
 CHUNK = 1024 * 1024
 
@@ -66,6 +68,31 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
     origins = {f"http://{h}" for h in hosts}
     update_state = {"running": False, "lines": [], "at": None}
     clamav_setup = {"running": False, "error": ""}
+    parts = {"running": False, "at": None, "blocked": [], "error": ""}  # native.py: parts Windows won't load
+
+    def check_parts():
+        """Which unsigned parts Windows refuses, tried in a separate process (python -m blotter.native), at most
+        every 10 minutes: Smart App Control can change its mind."""
+        if parts["running"] or (parts["at"] and time.time() - parts["at"] < PARTS_EVERY):
+            return
+        parts["running"] = True
+
+        def work():
+            try:
+                command = [sys.executable, "-I", "-B", "-c",
+                           f"import sys; sys.path[:0] = {worker.PATHS!r}; {native.PROBE_CODE}"]
+                code, out, _ = procs.run(command, timeout=180,
+                                         priority=procs.BELOW_NORMAL)
+                if code == 0:
+                    parts.update(blocked=json.loads(out.decode("utf-8")), error="")
+                else:
+                    parts["error"] = "the check of Blotter's parts didn't finish"
+            except Exception as e:
+                parts["error"] = f"the check of Blotter's parts failed ({type(e).__name__})"
+            finally:
+                parts.update(running=False, at=time.time())
+
+        threading.Thread(target=work, daemon=True).start()
     # The page and the code as they were when this Blotter started. If the files on disk change (an update),
     # the page keeps matching the running code and /api/status says a restart is needed.
     page_files = {p.name: p.read_bytes() for p in STATIC.iterdir() if p.is_file()}
@@ -130,6 +157,7 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
     def status():
         scanner = find_scanner()
         forge = config.YARA_FORGE
+        check_parts()
         return {
             "keys": keys.status(),
             "restart_needed": code_changed(),
@@ -141,6 +169,7 @@ def create_app(checks=None, cache=None, trust=None, token=None, test_mode=False)
             "clamav": {**clamav.service.status(), "setting_up": clamav_setup["running"],
                        "setup_error": clamav_setup["error"]},
             "sandbox": {"mode": sandbox.mode(), "why": sandbox.public_state().get("why", "")},
+            "parts": {"checked": parts["at"] is not None, "blocked": parts["blocked"], "error": parts["error"]},
             "rules": {
                 "yara_forge": time.strftime("%Y-%m-%d", time.localtime(forge.stat().st_mtime)) if forge.is_file() else None,
                 "capa": config.CAPA_RULES.is_dir(),

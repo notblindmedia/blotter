@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 
-from .. import capa_fast, config, procs, worker
+from .. import capa_fast, config, native, procs, worker
 from ..analyze import filetype, program
 from ..findings import (CLEAR, ERROR, SIGNED, SKIPPED, SUSPICIOUS, WEAK, Finding, detected, hiding, risky,
                         unchecked, weak)
@@ -172,6 +172,10 @@ def scan(path) -> list[Finding]:
             return [unchecked(ID, f"capa needed more than the {config.WORKER_MEMORY // 1024 ** 3} GB of memory "
                                   "Blotter gives it for this program, so its abilities weren't checked; the other "
                                   "checks still looked at it.", {"deep_check": True, "exit_code": code})]
+        blocked = native.blocked_in(err.decode("utf-8", "replace"))
+        if blocked is not None:  # Windows wouldn't load one of capa's parts
+            return [Finding(ID, ERROR, native.blocked_text("the deep check (capa)", blocked),
+                            {"exit_code": code, "part": "capa", "blocked_by_windows": True})]
         return [Finding(ID, ERROR, f"capa couldn't analyse this program ({error_line(err, code)[:160].rstrip('.')}).",
                         {"exit_code": code})]
     found = interpret(result)

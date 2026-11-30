@@ -20,7 +20,7 @@ import time
 import uuid
 from pathlib import Path
 
-from . import config, hashing, procs, worker
+from . import config, hashing, native, procs, worker
 from .findings import ERROR, LEVELS, SKIPPED, UNCHECKED, Finding
 from .verdict import decide
 
@@ -264,6 +264,8 @@ class Runner:
             findings = [_cancelled(check)]
         except TimeoutError:
             findings = [_too_slow(check, limit)]
+        except native.Missing as e:  # Windows blocked a part this check needs: fail closed, in plain words
+            findings = [Finding(check.ID, ERROR, str(e), e.details(), [UNCHECKED])]
         except Exception as e:  # a broken check must not break the others
             # A worker that dies (a parser crash, or the memory limit) didn't finish reading the file.
             signals = [UNCHECKED] if isolated(check) else []
