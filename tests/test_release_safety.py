@@ -91,7 +91,7 @@ class SigningTests(unittest.TestCase):
         _, public = new_key()
         self.assertRegex(signing.fingerprint(public), r"^([0-9A-F]{4} ){7}[0-9A-F]{4}$")
         self.assertEqual(signing.fingerprint(signing.PACK_KEY), "54E1 1404 9925 BB12 E7BC 6E21 7AFA 1DEE")
-        self.assertEqual(signing.fingerprint(signing.CODE_KEY), "0F31 AB13 D545 91F9 0E4D DC1C 1734 0B25")
+        self.assertEqual(signing.fingerprint(signing.CODE_KEY), "5980 B6FC 9678 960E 7E67 A993 15C1 182C")
         self.assertNotEqual(signing.CODE_KEY, signing.PACK_KEY, "one key, one job")
         self.assertNotEqual(signing.RELEASE, signing.PACK)
         with mock.patch.object(signing, "CODE_KEY", ""):
@@ -99,8 +99,8 @@ class SigningTests(unittest.TestCase):
             self.assertIn("Release key (code): not built into this copy yet", signing.describe(fingerprints=True))
 
     def test_check_code_is_short_readable_and_covers_both_keys(self):
-        self.assertEqual(signing.check_code(), "9HN3-V02D-3YR4")  # what friends compare; changes only with a key
-        self.assertEqual(signing.describe(), ["Check code: 9HN3-V02D-3YR4"])
+        self.assertEqual(signing.check_code(), "8FX1-PK2B-W63W")  # what friends compare; changes only with a key
+        self.assertEqual(signing.describe(), ["Check code: 8FX1-PK2B-W63W"])
         _, other = new_key()
         codes = {signing.check_code(), signing.check_code(code_key=other), signing.check_code(pack_key=other),
                  signing.check_code(other, signing.CODE_KEY)}
