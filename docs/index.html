@@ -11,12 +11,31 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script>
+try{var t=localStorage.getItem("theme");}catch(e){}
+if(t!=="light"&&t!=="dark"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+document.documentElement.setAttribute("data-theme",t);
+</script>
 <style>
-:root{--ink:#14161A;--text:#444A54;--muted:#5B616B;--line:#C9CDD3;--soft:#E3E6EA;--bg:#FFFFFF}
+:root{color-scheme:light;--ink:#14161A;--text:#444A54;--muted:#5B616B;--line:#C9CDD3;--soft:#E3E6EA;--bg:#FFFFFF;--link:#2F3A4A;--link-hover:#0E1116;
+--btn-bg:#14161A;--btn-hover:#2A2E35;--btn-text:#FFFFFF;--btn-icon:#D8DCE2;--seam-edge:#8C939C;
+--ok-bg:#E7F3EC;--ok:#1E6B42;--warn-bg:#FDF1DE;--warn:#8A5300;--bad-bg:#FBE5E3;--bad:#A0221A;--na-bg:#EEF0F3;--na:#3D434C}
+:root[data-theme="dark"]{color-scheme:dark;--ink:#EEF0F3;--text:#B9BEC6;--muted:#9AA0A9;--line:#3A3F47;--soft:#2A2E35;--bg:#111317;--link:#C9CED6;--link-hover:#FFFFFF;
+--btn-bg:#E4E7EB;--btn-hover:#FFFFFF;--btn-text:#111317;--btn-icon:#5B616B;--seam-edge:#5B616B;
+--ok-bg:#16301F;--ok:#8FD3A8;--warn-bg:#33270F;--warn:#F0C27A;--bad-bg:#3A1714;--bad:#F2A097;--na-bg:#23272D;--na:#C3C8CE}
+html.fading,html.fading *{transition:background-color .8s ease,color .8s ease,border-color .8s ease,fill .8s ease,stroke .8s ease!important}
+@media (prefers-reduced-motion:reduce){html.fading,html.fading *{transition:none!important}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
-a{color:#2F3A4A}a:hover{color:#0E1116}
+a{color:var(--link)}a:hover{color:var(--link-hover)}
+.theme{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-10px -10px -10px 0;border:0;border-radius:999px;background:transparent;color:var(--link);cursor:pointer}
+.theme:hover{color:var(--link-hover);background:var(--soft)}
+.theme:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+.theme svg{width:20px;height:20px}
+.theme .sun{display:none}
+:root[data-theme="dark"] .theme .sun{display:block}
+:root[data-theme="dark"] .theme .moon{display:none}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 .head{font-family:"Space Grotesk",Inter,sans-serif}
 header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:24px 0}
@@ -28,8 +47,9 @@ nav a{text-decoration:none}
 h1{margin:0;font-weight:600;font-size:clamp(40px,6vw,68px);line-height:1.04;letter-spacing:-0.025em}
 .lead{margin:24px 0 0;font-size:19px;line-height:1.6;color:var(--text);max-width:560px}
 .cta{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:36px}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:17px 30px;border-radius:14px;background:var(--ink);color:#fff;font-size:18px;font-weight:600;text-decoration:none}
-.btn:hover{color:#fff;background:#2A2E35}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:17px 30px;border-radius:14px;background:var(--btn-bg);color:var(--btn-text);font-size:18px;font-weight:600;text-decoration:none}
+.btn:hover{color:var(--btn-text);background:var(--btn-hover)}
+.btn svg{stroke:var(--btn-icon)}
 .btn:focus-visible{outline:3px solid #8C939C;outline-offset:3px}
 .meta{font-size:15px;color:var(--muted)}
 .examples{flex:1 1 340px;min-width:0;display:flex;flex-direction:column}
@@ -38,7 +58,8 @@ h1{margin:0;font-weight:600;font-size:clamp(40px,6vw,68px);line-height:1.04;lett
 .row:last-child{border-bottom:1px solid var(--line)}
 .row span:first-child{font-weight:600;overflow-wrap:anywhere}
 .pill{flex:0 0 auto;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:600}
-.ok{background:#E7F3EC;color:#1E6B42}.warn{background:#FDF1DE;color:#8A5300}.bad{background:#FBE5E3;color:#A0221A}.na{background:#EEF0F3;color:#3D434C}
+.ok{background:var(--ok-bg);color:var(--ok)}.warn{background:var(--warn-bg);color:var(--warn)}.bad{background:var(--bad-bg);color:var(--bad)}.na{background:var(--na-bg);color:var(--na)}
+.seam path{stroke:var(--seam-edge)}
 .seam{display:block;width:100%;height:auto}
 .points{padding:64px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:40px}
 .points h2{margin:0 0 8px;font-size:20px;font-weight:600}
@@ -61,7 +82,11 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;paddin
 
 <header>
 <span class="brand head">Blotter</span>
-<nav><a href="#start">How to start</a><a href="https://github.com/notblindmedia/blotter">GitHub</a></nav>
+<nav style="align-items:center"><a href="#start">How to start</a><a href="https://github.com/notblindmedia/blotter">GitHub</a>
+<button class="theme" type="button" id="theme" aria-label="Switch between light and dark">
+<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+</button></nav>
 </header>
 
 <main>
@@ -127,5 +152,16 @@ Download Blotter</a>
 </footer>
 
 </div>
+<script>
+document.getElementById("theme").addEventListener("click", function () {
+  var root = document.documentElement;
+  var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  root.classList.add("fading");
+  root.setAttribute("data-theme", next);
+  try { localStorage.setItem("theme", next); } catch (e) {}
+  clearTimeout(window.fadeTimer);
+  window.fadeTimer = setTimeout(function () { root.classList.remove("fading"); }, 900);
+});
+</script>
 </body>
 </html>
