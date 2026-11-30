@@ -169,6 +169,12 @@ class YaraTests(unittest.TestCase):
         self.assertTrue(f.text.startswith("Windows blocked part of Blotter"))
         self.assertEqual(job.verdict["verdict"], "couldnt_fully_check")
 
+    def test_the_same_reason_from_two_checks_shows_once(self):
+        text = str(native.Missing("py7zr", ImportError(WINDOWS.format("_bcj"))))
+        found = [Finding("archive", ERROR, text, {}, [UNCHECKED]), Finding("yara", ERROR, text, {}, [UNCHECKED]),
+                 ENGINE_RAN]
+        self.assertEqual(decide(found)["reasons"].count(text), 1)
+
 
 class DeepCheckTests(unittest.TestCase):
     def test_capa_blocked_by_windows_is_named(self):

@@ -396,9 +396,9 @@ def _reasons(findings, counted=()) -> list[str]:
         if f.signals == [WEAK] and f.details.get("scope", "") not in counted:
             continue
         ability = f.details.get("ability")
-        key = (f.details.get("scope", ""), ability) if ability else (f.check, f.text)
+        key = (f.details.get("scope", ""), ability) if ability else f.text
         if key in seen:
-            continue  # two checks found the same ability: say it once
+            continue  # two checks found the same ability, or say the same (a blocked part): say it once
         seen.add(key)
         out.append(f.text)
     return out
